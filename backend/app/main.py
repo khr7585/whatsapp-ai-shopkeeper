@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from app.config.database import check_database_connection
+from app.routes.auth import router as auth_router
 
 app = FastAPI(
     title="WhatsApp AI Shopkeeper",
@@ -7,7 +8,7 @@ app = FastAPI(
     version="1.0.0"
 )
 
-
+app.include_router(auth_router)
 @app.on_event("startup")
 def startup_event():
     check_database_connection()

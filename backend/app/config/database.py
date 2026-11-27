@@ -15,7 +15,7 @@ client = MongoClient(
 )
 
 db = client["shopkeeper_db"]
-
+db["users"].create_index("email", unique=True)
 
 def check_database_connection():
     try:
