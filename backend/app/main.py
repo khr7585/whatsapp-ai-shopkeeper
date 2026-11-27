@@ -1,0 +1,27 @@
+from fastapi import FastAPI
+from app.config.database import check_database_connection
+
+app = FastAPI(
+    title="WhatsApp AI Shopkeeper",
+    description="AI-powered shop management system",
+    version="1.0.0"
+)
+
+
+@app.on_event("startup")
+def startup_event():
+    check_database_connection()
+
+
+@app.get("/")
+def home():
+    return {
+        "message": "WhatsApp AI Shopkeeper API Running Successfully!"
+    }
+
+
+@app.get("/health")
+def health():
+    return {
+        "status": "Backend is running"
+    }
