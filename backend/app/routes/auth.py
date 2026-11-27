@@ -1,20 +1,19 @@
 from fastapi import APIRouter, HTTPException
 from pymongo.errors import DuplicateKeyError
-
 from app.config.database import db
-
 from app.schemas.user import (
     UserCreate,
     UserResponse,
     UserLogin,
     TokenResponse
 )
-
 from app.utils.security import (
     hash_password,
     verify_password,
     create_access_token
 )
+from app.utils.dependencies import get_current_user
+from fastapi import Depends
 
 
 router = APIRouter(
@@ -101,4 +100,14 @@ def login_user(user: UserLogin):
     return {
         "access_token": access_token,
         "token_type": "bearer"
+    }
+@router.get("/me")
+def get_user_profile(
+    current_user: dict = Depends(get_current_user)
+):
+
+    return {
+        "id": str(current_user["_id"]),
+        "name": current_user["name"],
+        "email": current_user["email"]
     }
