@@ -26,7 +26,8 @@ def format_sale(sale):
         "quantity": sale["quantity"],
         "unit_price": sale["unit_price"],
         "total_amount": sale["total_amount"],
-        "payment_status": sale["payment_status"]
+        "payment_status": sale["payment_status"],
+        "created_at": sale["created_at"].isoformat()
     }
 
 
