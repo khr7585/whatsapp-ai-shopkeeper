@@ -1,7 +1,15 @@
 import { useEffect, useState } from "react";
-import { Search, RefreshCw, Package } from "lucide-react";
+import { Search, RefreshCw, Package, Plus, X } from "lucide-react";
 import API from "../services/api";
 import "./Inventory.css";
+
+const initialForm = {
+  product_name: "",
+  category: "",
+  price: "",
+  stock: "",
+  low_stock_limit: "5"
+};
 
 function Inventory() {
   const [products, setProducts] = useState([]);
@@ -9,6 +17,10 @@ function Inventory() {
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState(initialForm);
+  const [saving, setSaving] = useState(false);
+  const [success, setSuccess] = useState("");
 
   const fetchProducts = async () => {
     try {
@@ -28,6 +40,43 @@ function Inventory() {
     fetchProducts();
   }, []);
 
+  const handleChange = (e) => {
+    setForm({
+      ...form,
+      [e.target.name]: e.target.value
+    });
+  };
+
+  const handleAddProduct = async (e) => {
+    e.preventDefault();
+    setError("");
+    setSuccess("");
+
+    try {
+      setSaving(true);
+
+      const productData = {
+        product_name: form.product_name.trim(),
+        category: form.category.trim(),
+        price: Number(form.price),
+        stock: Number(form.stock),
+        low_stock_limit: Number(form.low_stock_limit)
+      };
+
+      await API.post("/products/", productData);
+
+      setSuccess("Product added successfully!");
+      setForm(initialForm);
+      setShowForm(false);
+
+      await fetchProducts();
+    } catch (err) {
+      setError(err.response?.data?.detail || "Failed to add product.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const filteredProducts = products.filter((product) => {
     const matchesSearch =
       product.product_name.toLowerCase().includes(search.toLowerCase()) ||
@@ -42,8 +91,9 @@ function Inventory() {
   });
 
   const totalStockValue = products.reduce(
-    (total, product) => total + Number(product.price) * Number(product.stock),
-    0,
+    (total, product) =>
+      total + Number(product.price) * Number(product.stock),
+    0
   );
 
   return (
@@ -54,11 +104,28 @@ function Inventory() {
           <p>Manage and monitor your shop products.</p>
         </div>
 
-        <button className="inventory-refresh" onClick={fetchProducts}>
-          <RefreshCw size={17} />
-          Refresh
-        </button>
+        <div className="inventory-actions">
+          <button className="inventory-refresh" onClick={fetchProducts}>
+            <RefreshCw size={17} />
+            Refresh
+          </button>
+
+          <button
+            className="add-product-button"
+            onClick={() => {
+              setError("");
+              setSuccess("");
+              setShowForm(true);
+            }}
+          >
+            <Plus size={18} />
+            Add Product
+          </button>
+        </div>
       </div>
+
+      {error && <p className="inventory-error">{error}</p>}
+      {success && <p className="inventory-success">{success}</p>}
 
       <div className="inventory-stats">
         <div className="inventory-stat-card">
@@ -89,14 +156,15 @@ function Inventory() {
           />
         </div>
 
-        <select value={filter} onChange={(e) => setFilter(e.target.value)}>
+        <select
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+        >
           <option value="all">All Products</option>
           <option value="low">Low Stock</option>
           <option value="available">Sufficient Stock</option>
         </select>
       </div>
-
-      {error && <p className="inventory-error">{error}</p>}
 
       <div className="inventory-table-panel">
         <h2>Product List</h2>
@@ -124,7 +192,8 @@ function Inventory() {
 
               <tbody>
                 {filteredProducts.map((product) => {
-                  const isLowStock = product.stock <= product.low_stock_limit;
+                  const isLowStock =
+                    product.stock <= product.low_stock_limit;
 
                   return (
                     <tr key={product.id}>
@@ -151,6 +220,120 @@ function Inventory() {
           </div>
         )}
       </div>
+
+      {showForm && (
+        <div className="product-modal-overlay">
+          <div className="product-modal">
+            <div className="product-modal-header">
+              <div>
+                <h2>Add New Product</h2>
+                <p>Enter your product details below.</p>
+              </div>
+
+              <button
+                type="button"
+                className="modal-close"
+                onClick={() => setShowForm(false)}
+                aria-label="Close form"
+              >
+                <X size={22} />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddProduct}>
+              <div className="product-form-group">
+                <label>Product Name</label>
+                <input
+                  type="text"
+                  name="product_name"
+                  placeholder="Enter product name"
+                  value={form.product_name}
+                  onChange={handleChange}
+                  minLength="2"
+                  maxLength="100"
+                  required
+                />
+              </div>
+
+              <div className="product-form-group">
+                <label>Category</label>
+                <input
+                  type="text"
+                  name="category"
+                  placeholder="Enter category"
+                  value={form.category}
+                  onChange={handleChange}
+                  minLength="2"
+                  maxLength="50"
+                  required
+                />
+              </div>
+
+              <div className="product-form-row">
+                <div className="product-form-group">
+                  <label>Price (₹)</label>
+                  <input
+                    type="number"
+                    name="price"
+                    placeholder="0.00"
+                    value={form.price}
+                    onChange={handleChange}
+                    min="0.01"
+                    step="0.01"
+                    required
+                  />
+                </div>
+
+                <div className="product-form-group">
+                  <label>Stock Quantity</label>
+                  <input
+                    type="number"
+                    name="stock"
+                    placeholder="0"
+                    value={form.stock}
+                    onChange={handleChange}
+                    min="0"
+                    step="1"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="product-form-group">
+                <label>Low Stock Alert Limit</label>
+                <input
+                  type="number"
+                  name="low_stock_limit"
+                  value={form.low_stock_limit}
+                  onChange={handleChange}
+                  min="0"
+                  step="1"
+                  required
+                />
+              </div>
+
+              <div className="product-form-actions">
+                <button
+                  type="button"
+                  className="cancel-product-button"
+                  onClick={() => setShowForm(false)}
+                  disabled={saving}
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  className="save-product-button"
+                  disabled={saving}
+                >
+                  {saving ? "Saving..." : "Save Product"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
