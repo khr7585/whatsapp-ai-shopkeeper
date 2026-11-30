@@ -1,5 +1,5 @@
 from passlib.context import CryptContext
-from jose import jwt
+from jose import JWTError
 from datetime import datetime, timedelta, timezone
 import os
 from dotenv import load_dotenv
@@ -14,6 +14,8 @@ pwd_context = CryptContext(
 
 # JWT configuration
 SECRET_KEY = os.getenv("JWT_SECRET_KEY")
+if not SECRET_KEY:
+    raise ValueError("JWT_SECRET_KEY is missing in .env file")
 ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
 
 ACCESS_TOKEN_EXPIRE_MINUTES = int(
@@ -66,5 +68,5 @@ def verify_access_token(token: str):
 
         return payload
 
-    except Exception:
+    except JWTError:
         return None

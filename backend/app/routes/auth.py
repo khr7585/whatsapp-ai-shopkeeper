@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException,Depends
 from pymongo.errors import DuplicateKeyError
 from app.config.database import db
 from app.schemas.user import (
@@ -13,7 +13,6 @@ from app.utils.security import (
     create_access_token
 )
 from app.utils.dependencies import get_current_user
-from fastapi import Depends
 
 
 router = APIRouter(
@@ -30,7 +29,7 @@ def register_user(user: UserCreate):
 
     # Check whether email already exists
     existing_user = users_collection.find_one(
-        {"email": user.email}
+        {"email": user.email.strip().lower()}
     )
 
     if existing_user:

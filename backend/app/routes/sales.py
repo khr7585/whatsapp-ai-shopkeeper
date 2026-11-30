@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, Depends
 from bson import ObjectId
-from datetime import datetime, timezone
+from datetime import datetime, timezone,timedelta
 from zoneinfo import ZoneInfo
 from pymongo import ReturnDocument
 
@@ -149,9 +149,10 @@ def get_today_sales(
         microsecond=0
     )
 
-    end_of_day = start_of_day.replace(
-        hour=0
-    ) + __import__("datetime").timedelta(days=1)
+    end_of_day = start_of_day + timedelta(days=1)
+    # end_of_day = start_of_day.replace(
+    #     hour=0
+    # ) + __import__("datetime").timedelta(days=1)
 
     start_utc = start_of_day.astimezone(timezone.utc)
     end_utc = end_of_day.astimezone(timezone.utc)
