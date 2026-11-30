@@ -1,5 +1,13 @@
 import { useEffect, useState } from "react";
-import { Search, RefreshCw, Package, Plus, X } from "lucide-react";
+import {
+  Search,
+  RefreshCw,
+  Package,
+  Plus,
+  X,
+  Pencil,
+  Trash2,
+} from "lucide-react";
 import API from "../services/api";
 import "./Inventory.css";
 
@@ -8,7 +16,7 @@ const initialForm = {
   category: "",
   price: "",
   stock: "",
-  low_stock_limit: "5"
+  low_stock_limit: "5",
 };
 
 function Inventory() {
@@ -21,6 +29,7 @@ function Inventory() {
   const [form, setForm] = useState(initialForm);
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState("");
+  const [editingProduct, setEditingProduct] = useState(null);
 
   const fetchProducts = async () => {
     try {
@@ -43,7 +52,7 @@ function Inventory() {
   const handleChange = (e) => {
     setForm({
       ...form,
-      [e.target.name]: e.target.value
+      [e.target.name]: e.target.value,
     });
   };
 
@@ -60,12 +69,13 @@ function Inventory() {
         category: form.category.trim(),
         price: Number(form.price),
         stock: Number(form.stock),
-        low_stock_limit: Number(form.low_stock_limit)
+        low_stock_limit: Number(form.low_stock_limit),
       };
 
       await API.post("/products/", productData);
 
       setSuccess("Product added successfully!");
+      setEditingProduct(null);
       setForm(initialForm);
       setShowForm(false);
 
@@ -75,6 +85,23 @@ function Inventory() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const openEditForm = (product) => {
+    setError("");
+    setSuccess("");
+
+    setEditingProduct(product);
+
+    setForm({
+      product_name: product.product_name,
+      category: product.category,
+      price: String(product.price),
+      stock: String(product.stock),
+      low_stock_limit: String(product.low_stock_limit),
+    });
+
+    setShowForm(true);
   };
 
   const filteredProducts = products.filter((product) => {
@@ -91,10 +118,59 @@ function Inventory() {
   });
 
   const totalStockValue = products.reduce(
-    (total, product) =>
-      total + Number(product.price) * Number(product.stock),
-    0
+    (total, product) => total + Number(product.price) * Number(product.stock),
+    0,
   );
+  const handleEditProduct = async (e) => {
+    e.preventDefault();
+    setError("");
+    setSuccess("");
+
+    try {
+      setSaving(true);
+
+      const productData = {
+        product_name: form.product_name.trim(),
+        category: form.category.trim(),
+        price: Number(form.price),
+        stock: Number(form.stock),
+        low_stock_limit: Number(form.low_stock_limit),
+      };
+
+      await API.put(`/products/${editingProduct.id}`, productData);
+
+      setSuccess("Product updated successfully!");
+      setEditingProduct(null);
+      setShowForm(false);
+      setForm(initialForm);
+
+      await fetchProducts();
+    } catch (err) {
+      setError(err.response?.data?.detail || "Failed to update product.");
+    } finally {
+      setSaving(false);
+    }
+  };
+  const handleDeleteProduct = async (product) => {
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${product.product_name}"?`,
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setError("");
+      setSuccess("");
+
+      await API.delete(`/products/${product.id}`);
+
+      setSuccess(`${product.product_name} deleted successfully!`);
+
+      await fetchProducts();
+    } catch (err) {
+      setError(err.response?.data?.detail || "Failed to delete product.");
+    }
+  };
 
   return (
     <div className="inventory-page">
@@ -115,6 +191,8 @@ function Inventory() {
             onClick={() => {
               setError("");
               setSuccess("");
+              setEditingProduct(null);
+              setForm(initialForm);
               setShowForm(true);
             }}
           >
@@ -156,10 +234,7 @@ function Inventory() {
           />
         </div>
 
-        <select
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-        >
+        <select value={filter} onChange={(e) => setFilter(e.target.value)}>
           <option value="all">All Products</option>
           <option value="low">Low Stock</option>
           <option value="available">Sufficient Stock</option>
@@ -187,13 +262,13 @@ function Inventory() {
                   <th>Price</th>
                   <th>Stock</th>
                   <th>Stock Status</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
 
               <tbody>
                 {filteredProducts.map((product) => {
-                  const isLowStock =
-                    product.stock <= product.low_stock_limit;
+                  const isLowStock = product.stock <= product.low_stock_limit;
 
                   return (
                     <tr key={product.id}>
@@ -212,6 +287,29 @@ function Inventory() {
                           {isLowStock ? "Low Stock" : "Available"}
                         </span>
                       </td>
+                      <td>
+                        <div className="product-action-buttons">
+                          <button
+                            type="button"
+                            className="edit-product-button"
+                            onClick={() => openEditForm(product)}
+                            aria-label={`Edit ${product.product_name}`}
+                          >
+                            <Pencil size={16} />
+                            Edit
+                          </button>
+
+                          <button
+                            type="button"
+                            className="delete-product-button"
+                            onClick={() => handleDeleteProduct(product)}
+                            aria-label={`Delete ${product.product_name}`}
+                          >
+                            <Trash2 size={16} />
+                            Delete
+                          </button>
+                        </div>
+                      </td>
                     </tr>
                   );
                 })}
@@ -226,7 +324,7 @@ function Inventory() {
           <div className="product-modal">
             <div className="product-modal-header">
               <div>
-                <h2>Add New Product</h2>
+                <h2>{editingProduct ? "Edit Product" : "Add New Product"}</h2>
                 <p>Enter your product details below.</p>
               </div>
 
@@ -240,7 +338,9 @@ function Inventory() {
               </button>
             </div>
 
-            <form onSubmit={handleAddProduct}>
+            <form
+              onSubmit={editingProduct ? handleEditProduct : handleAddProduct}
+            >
               <div className="product-form-group">
                 <label>Product Name</label>
                 <input
@@ -327,7 +427,11 @@ function Inventory() {
                   className="save-product-button"
                   disabled={saving}
                 >
-                  {saving ? "Saving..." : "Save Product"}
+                  {saving
+                    ? "Saving..."
+                    : editingProduct
+                      ? "Update Product"
+                      : "Save Product"}
                 </button>
               </div>
             </form>
