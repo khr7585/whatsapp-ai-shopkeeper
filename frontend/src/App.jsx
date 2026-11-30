@@ -6,6 +6,7 @@ import { AuthProvider, useAuth } from "./context/AuthContext";
 import Login from "./pages/Login";
 import Sidebar from "./components/Sidebar";
 import Navbar from "./components/Navbar";
+import Dashboard from "./pages/Dashboard";
 
 import "./App.css";
 
@@ -23,9 +24,7 @@ function DashboardLayout() {
         <Navbar onMenuClick={() => setSidebarOpen(true)} />
 
         <main className="dashboard-content">
-          <h1>Welcome to Shopkeeper Dashboard!</h1>
-
-          <p>Your business management starts here.</p>
+          <Dashboard />
         </main>
       </div>
     </div>
