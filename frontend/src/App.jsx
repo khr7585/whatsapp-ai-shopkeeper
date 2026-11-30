@@ -7,10 +7,11 @@ import Login from "./pages/Login";
 import Sidebar from "./components/Sidebar";
 import Navbar from "./components/Navbar";
 import Dashboard from "./pages/Dashboard";
+import Inventory from "./pages/Inventory";
 
 import "./App.css";
 
-function DashboardLayout() {
+function DashboardLayout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
@@ -24,7 +25,7 @@ function DashboardLayout() {
         <Navbar onMenuClick={() => setSidebarOpen(true)} />
 
         <main className="dashboard-content">
-          <Dashboard />
+          {children}
         </main>
       </div>
     </div>
@@ -38,20 +39,48 @@ function AppRoutes() {
     <Routes>
       <Route
         path="/"
-        element={<Navigate to={token ? "/dashboard" : "/login"} replace />}
+        element={
+          <Navigate to={token ? "/dashboard" : "/login"} replace />
+        }
       />
 
       <Route
         path="/login"
-        element={token ? <Navigate to="/dashboard" replace /> : <Login />}
+        element={
+          token ? <Navigate to="/dashboard" replace /> : <Login />
+        }
       />
 
       <Route
         path="/dashboard"
-        element={token ? <DashboardLayout /> : <Navigate to="/login" replace />}
+        element={
+          token ? (
+            <DashboardLayout>
+              <Dashboard />
+            </DashboardLayout>
+          ) : (
+            <Navigate to="/login" replace />
+          )
+        }
       />
 
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route
+        path="/inventory"
+        element={
+          token ? (
+            <DashboardLayout>
+              <Inventory />
+            </DashboardLayout>
+          ) : (
+            <Navigate to="/login" replace />
+          )
+        }
+      />
+
+      <Route
+        path="*"
+        element={<Navigate to="/" replace />}
+      />
     </Routes>
   );
 }
