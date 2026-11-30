@@ -7,6 +7,8 @@ import {
   X,
   Pencil,
   Trash2,
+  Boxes,
+  AlertTriangle,
 } from "lucide-react";
 import API from "../services/api";
 import "./Inventory.css";
@@ -121,6 +123,14 @@ function Inventory() {
     (total, product) => total + Number(product.price) * Number(product.stock),
     0,
   );
+  const totalStockUnits = products.reduce(
+    (total, product) => total + Number(product.stock),
+    0,
+  );
+
+  const lowStockCount = products.filter(
+    (product) => product.stock <= product.low_stock_limit,
+  ).length;
   const handleEditProduct = async (e) => {
     e.preventDefault();
     setError("");
@@ -211,6 +221,22 @@ function Inventory() {
           <div>
             <p>Total Products</p>
             <h2>{products.length}</h2>
+          </div>
+        </div>
+
+        <div className="inventory-stat-card">
+          <Boxes size={25} />
+          <div>
+            <p>Total Stock Units</p>
+            <h2>{totalStockUnits}</h2>
+          </div>
+        </div>
+
+        <div className="inventory-stat-card">
+          <AlertTriangle size={25} />
+          <div>
+            <p>Low Stock Products</p>
+            <h2>{lowStockCount}</h2>
           </div>
         </div>
 
