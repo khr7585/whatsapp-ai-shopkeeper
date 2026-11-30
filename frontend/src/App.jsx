@@ -1,31 +1,62 @@
-import './App.css'
+import { useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+
 import { AuthProvider, useAuth } from "./context/AuthContext";
+
 import Login from "./pages/Login";
-function Dashboard() {
-  return <h1>Welcome to Shopkeeper Dashboard!</h1>;
+import Sidebar from "./components/Sidebar";
+import Navbar from "./components/Navbar";
+
+import "./App.css";
+
+function DashboardLayout() {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  return (
+    <div className="dashboard-layout">
+      <Sidebar
+        isOpen={sidebarOpen}
+        closeSidebar={() => setSidebarOpen(false)}
+      />
+
+      <div className="dashboard-main">
+        <Navbar onMenuClick={() => setSidebarOpen(true)} />
+
+        <main className="dashboard-content">
+          <h1>Welcome to Shopkeeper Dashboard!</h1>
+
+          <p>Your business management starts here.</p>
+        </main>
+      </div>
+    </div>
+  );
 }
+
 function AppRoutes() {
   const { token } = useAuth();
+
   return (
     <Routes>
       <Route
         path="/"
-        element={
-          token ? <Navigate to="/dashboard" /> : <Navigate to="/login" />
-        }
+        element={<Navigate to={token ? "/dashboard" : "/login"} replace />}
       />
+
       <Route
         path="/login"
-        element={token ? <Navigate to="/dashboard" /> : <Login />}
+        element={token ? <Navigate to="/dashboard" replace /> : <Login />}
       />
+
       <Route
         path="/dashboard"
-        element={token ? <Dashboard /> : <Navigate to="/login" />}
+        element={token ? <DashboardLayout /> : <Navigate to="/login" replace />}
       />
+
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }
+
 function App() {
   return (
     <BrowserRouter>
@@ -35,4 +66,5 @@ function App() {
     </BrowserRouter>
   );
 }
+
 export default App;

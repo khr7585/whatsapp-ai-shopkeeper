@@ -1,21 +1,21 @@
 from passlib.context import CryptContext
-from jose import JWTError
+from jose import jwt, JWTError
 from datetime import datetime, timedelta, timezone
 import os
 from dotenv import load_dotenv
 
 load_dotenv()
 
-# Password hashing
 pwd_context = CryptContext(
     schemes=["bcrypt"],
     deprecated="auto"
 )
 
-# JWT configuration
 SECRET_KEY = os.getenv("JWT_SECRET_KEY")
+
 if not SECRET_KEY:
     raise ValueError("JWT_SECRET_KEY is missing in .env file")
+
 ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
 
 ACCESS_TOKEN_EXPIRE_MINUTES = int(
@@ -23,20 +23,17 @@ ACCESS_TOKEN_EXPIRE_MINUTES = int(
 )
 
 
-# Hash password
 def hash_password(password: str):
     return pwd_context.hash(password)
 
 
-# Verify password
-def verify_password(plain_password, hashed_password):
+def verify_password(plain_password: str, hashed_password: str):
     return pwd_context.verify(
         plain_password,
         hashed_password
     )
 
 
-# Generate JWT token
 def create_access_token(data: dict):
 
     to_encode = data.copy()
@@ -56,7 +53,6 @@ def create_access_token(data: dict):
     )
 
 
-# Verify JWT token
 def verify_access_token(token: str):
 
     try:

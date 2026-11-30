@@ -94,3 +94,36 @@
   opacity: 0.7;
   cursor: not-allowed;
 }
+
+.dashboard-layout {
+  min-height: 100vh;
+}
+
+.dashboard-main {
+  margin-left: 260px;
+  min-height: 100vh;
+}
+
+.dashboard-content {
+  padding: 30px;
+}
+
+.dashboard-content h1 {
+  font-size: 25px;
+  color: #1e293b;
+  margin-bottom: 10px;
+}
+
+.dashboard-content p {
+  color: #64748b;
+}
+
+@media (max-width: 768px) {
+  .dashboard-main {
+    margin-left: 0;
+  }
+
+  .dashboard-content {
+    padding: 20px 15px;
+  }
+}
