@@ -14,7 +14,6 @@ IST = ZoneInfo("Asia/Kolkata")
 
 
 def get_date_range(start_date, end_date):
-
     today = datetime.now(IST).date()
 
     if not end_date:
@@ -45,7 +44,6 @@ def get_date_range(start_date, end_date):
 
 
 def get_sales_filter(user_id, start_datetime, end_datetime):
-
     return {
         "user_id": user_id,
         "created_at": {
@@ -62,14 +60,13 @@ def sales_summary(
     end_date: date = Query(None),
     current_user=Depends(get_current_user)
 ):
-
     start_datetime, end_datetime = get_date_range(
         start_date,
         end_date
     )
 
     sales_filter = get_sales_filter(
-        current_user["id"],
+        current_user["_id"],
         start_datetime,
         end_datetime
     )
@@ -128,14 +125,13 @@ def top_products(
     end_date: date = Query(None),
     current_user=Depends(get_current_user)
 ):
-
     start_datetime, end_datetime = get_date_range(
         start_date,
         end_date
     )
 
     sales_filter = get_sales_filter(
-        current_user["id"],
+        current_user["_id"],
         start_datetime,
         end_datetime
     )
@@ -156,11 +152,15 @@ def top_products(
 
     results = list(sales_collection.aggregate(pipeline))
 
-    for item in results:
-        item["product_id"] = item.pop("_id")
-        item.pop("_id", None)
-
-    return results
+    return [
+        {
+            "product_id": str(item["_id"]),
+            "product_name": item["product_name"],
+            "quantity_sold": item["quantity_sold"],
+            "total_revenue": item["total_revenue"]
+        }
+        for item in results
+    ]
 
 
 # 3. LOW-STOCK REPORT
@@ -168,10 +168,9 @@ def top_products(
 def low_stock_report(
     current_user=Depends(get_current_user)
 ):
-
     products = list(
         products_collection.find({
-            "user_id": current_user["id"],
+            "user_id": current_user["_id"],
             "$expr": {
                 "$lte": ["$stock", "$low_stock_limit"]
             }
@@ -197,14 +196,13 @@ def payment_report(
     end_date: date = Query(None),
     current_user=Depends(get_current_user)
 ):
-
     start_datetime, end_datetime = get_date_range(
         start_date,
         end_date
     )
 
     sales_filter = get_sales_filter(
-        current_user["id"],
+        current_user["_id"],
         start_datetime,
         end_datetime
     )

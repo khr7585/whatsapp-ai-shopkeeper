@@ -10,6 +10,7 @@ import Dashboard from "./pages/Dashboard";
 import Inventory from "./pages/Inventory";
 import Sales from "./pages/Sales";
 import Billing from "./pages/Billing";
+import Reports from "./pages/Reports";
 
 import "./App.css";
 
@@ -25,7 +26,6 @@ function DashboardLayout({ children }) {
 
       <div className="dashboard-main">
         <Navbar onMenuClick={() => setSidebarOpen(true)} />
-
         <main className="dashboard-content">{children}</main>
       </div>
     </div>
@@ -73,7 +73,6 @@ function AppRoutes() {
         }
       />
 
-      <Route path="*" element={<Navigate to="/" replace />} />
       <Route
         path="/sales"
         element={
@@ -86,14 +85,34 @@ function AppRoutes() {
           )
         }
       />
+
       <Route
         path="/billing"
         element={
-          <DashboardLayout>
-            <Billing />
-          </DashboardLayout>
+          token ? (
+            <DashboardLayout>
+              <Billing />
+            </DashboardLayout>
+          ) : (
+            <Navigate to="/login" replace />
+          )
         }
       />
+
+      <Route
+        path="/reports"
+        element={
+          token ? (
+            <DashboardLayout>
+              <Reports />
+            </DashboardLayout>
+          ) : (
+            <Navigate to="/login" replace />
+          )
+        }
+      />
+
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }
