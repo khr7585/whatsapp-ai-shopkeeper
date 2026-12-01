@@ -6,6 +6,7 @@ from app.routes.auth import router as auth_router
 from app.routes.products import router as products_router
 from app.routes.sales import router as sales_router
 from app.routes.billing import router as billing_router
+from app.routes import reports
 
 app = FastAPI(
     title="WhatsApp AI Shopkeeper",
@@ -28,6 +29,7 @@ app.include_router(auth_router)
 app.include_router(products_router)
 app.include_router(sales_router)
 app.include_router(billing_router)
+app.include_router(reports.router)
 
 
 @app.on_event("startup")
