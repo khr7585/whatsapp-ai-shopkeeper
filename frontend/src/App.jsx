@@ -9,6 +9,7 @@ import Navbar from "./components/Navbar";
 import Dashboard from "./pages/Dashboard";
 import Inventory from "./pages/Inventory";
 import Sales from "./pages/Sales";
+import Billing from "./pages/Billing";
 
 import "./App.css";
 
@@ -83,6 +84,14 @@ function AppRoutes() {
           ) : (
             <Navigate to="/login" replace />
           )
+        }
+      />
+      <Route
+        path="/billing"
+        element={
+          <DashboardLayout>
+            <Billing />
+          </DashboardLayout>
         }
       />
     </Routes>
