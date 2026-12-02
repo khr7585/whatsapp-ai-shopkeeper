@@ -11,6 +11,7 @@ import Inventory from "./pages/Inventory";
 import Sales from "./pages/Sales";
 import Billing from "./pages/Billing";
 import Reports from "./pages/Reports";
+import Settings from "./pages/Settings";
 
 import "./App.css";
 
@@ -113,6 +114,18 @@ function AppRoutes() {
       />
 
       <Route path="*" element={<Navigate to="/" replace />} />
+      <Route
+        path="/settings"
+        element={
+          token ? (
+            <DashboardLayout>
+              <Settings />
+            </DashboardLayout>
+          ) : (
+            <Navigate to="/login" replace />
+          )
+        }
+      />
     </Routes>
   );
 }

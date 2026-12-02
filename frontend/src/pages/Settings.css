@@ -1,0 +1,145 @@
+.settings-page {
+  padding: 25px;
+  width: 100%;
+  min-height: 100vh;
+  background: #f8fafc;
+}
+
+.settings-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25px;
+}
+
+.settings-header h1 {
+  font-size: 26px;
+  color: #1e293b;
+  margin-bottom: 6px;
+}
+
+.settings-header p {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.settings-card {
+  background: #ffffff;
+  padding: 25px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  max-width: 850px;
+  margin-bottom: 25px;
+}
+
+.settings-card h2 {
+  font-size: 19px;
+  color: #1e293b;
+  margin-bottom: 7px;
+}
+
+.settings-card > p {
+  font-size: 13px;
+  color: #64748b;
+  margin-bottom: 25px;
+}
+
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 20px;
+}
+
+.settings-field label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 8px;
+}
+
+.settings-field input,
+.settings-field textarea,
+.settings-field select {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  outline: none;
+  font-size: 14px;
+  color: #334155;
+  background: #ffffff;
+  font-family: inherit;
+}
+
+.settings-field input:focus,
+.settings-field textarea:focus,
+.settings-field select:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.settings-field input:read-only,
+.settings-field textarea:read-only {
+  background: #f8fafc;
+  cursor: not-allowed;
+}
+
+.settings-field textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+
+.settings-loading,
+.settings-error {
+  padding: 20px;
+  color: #dc2626;
+  font-size: 14px;
+}
+
+.settings-loading {
+  color: #64748b;
+}
+
+.settings-success {
+  max-width: 850px;
+  padding: 12px 15px;
+  margin-bottom: 20px;
+  background: #dcfce7;
+  color: #166534;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+@media (max-width: 768px) {
+  .settings-page {
+    padding: 15px;
+  }
+
+  .settings-header h1 {
+    font-size: 22px;
+  }
+
+  .settings-card {
+    padding: 18px;
+  }
+}
+.settings-save-btn {
+  padding: 12px 24px;
+  background: #2563eb;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.settings-save-btn:hover {
+  background: #1d4ed8;
+}
+
+.settings-save-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
