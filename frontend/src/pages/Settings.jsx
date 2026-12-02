@@ -22,9 +22,17 @@ function Settings() {
     },
   });
 
+  const [passwordData, setPasswordData] = useState({
+    current_password: "",
+    new_password: "",
+    confirm_password: "",
+  });
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [savingPreferences, setSavingPreferences] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
+
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -125,6 +133,58 @@ function Settings() {
       setError(err.response?.data?.detail || "Failed to update preferences");
     } finally {
       setSavingPreferences(false);
+    }
+  };
+
+  const handlePasswordChange = (e) => {
+    const { name, value } = e.target;
+
+    setPasswordData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+
+    setMessage("");
+    setError("");
+
+    if (passwordData.new_password.length < 8) {
+      setError("New password must contain at least 8 characters.");
+      return;
+    }
+
+    if (passwordData.new_password !== passwordData.confirm_password) {
+      setError("New password and confirm password do not match.");
+      return;
+    }
+
+    if (passwordData.current_password === passwordData.new_password) {
+      setError("New password must be different from current password.");
+      return;
+    }
+
+    try {
+      setChangingPassword(true);
+
+      const response = await API.put("/settings/change-password", {
+        current_password: passwordData.current_password,
+        new_password: passwordData.new_password,
+      });
+
+      setMessage(response.data.message);
+
+      setPasswordData({
+        current_password: "",
+        new_password: "",
+        confirm_password: "",
+      });
+    } catch (err) {
+      setError(err.response?.data?.detail || "Failed to change password");
+    } finally {
+      setChangingPassword(false);
     }
   };
 
@@ -289,6 +349,62 @@ function Settings() {
         >
           {savingPreferences ? "Saving..." : "Save Preferences"}
         </button>
+      </div>
+
+      <div className="settings-card">
+        <h2>Change Password</h2>
+        <p>Update your account password to keep your account secure.</p>
+
+        <form onSubmit={handleChangePassword}>
+          <div className="settings-field">
+            <label>Current Password</label>
+            <input
+              type="password"
+              name="current_password"
+              value={passwordData.current_password}
+              onChange={handlePasswordChange}
+              placeholder="Enter current password"
+              autoComplete="current-password"
+              required
+            />
+          </div>
+
+          <div className="settings-field">
+            <label>New Password</label>
+            <input
+              type="password"
+              name="new_password"
+              value={passwordData.new_password}
+              onChange={handlePasswordChange}
+              placeholder="Enter new password"
+              minLength={8}
+              autoComplete="new-password"
+              required
+            />
+          </div>
+
+          <div className="settings-field">
+            <label>Confirm New Password</label>
+            <input
+              type="password"
+              name="confirm_password"
+              value={passwordData.confirm_password}
+              onChange={handlePasswordChange}
+              placeholder="Confirm new password"
+              minLength={8}
+              autoComplete="new-password"
+              required
+            />
+          </div>
+
+          <button
+            type="submit"
+            className="settings-save-btn"
+            disabled={changingPassword}
+          >
+            {changingPassword ? "Updating..." : "Update Password"}
+          </button>
+        </form>
       </div>
     </div>
   );
