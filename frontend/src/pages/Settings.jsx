@@ -13,8 +13,18 @@ function Settings() {
     address: "",
   });
 
+  const [preferences, setPreferences] = useState({
+    language: "English",
+    notifications: {
+      sales_alerts: true,
+      low_stock_alerts: true,
+      payment_alerts: true,
+    },
+  });
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [savingPreferences, setSavingPreferences] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -33,6 +43,16 @@ function Settings() {
         shop_name: response.data.shop_name || "",
         phone: response.data.phone || "",
         address: response.data.address || "",
+      });
+
+      setPreferences({
+        language: response.data.language || "English",
+        notifications: {
+          sales_alerts: response.data.notifications?.sales_alerts ?? true,
+          low_stock_alerts:
+            response.data.notifications?.low_stock_alerts ?? true,
+          payment_alerts: response.data.notifications?.payment_alerts ?? true,
+        },
       });
     } catch (err) {
       setError(err.response?.data?.detail || "Failed to load settings");
@@ -70,6 +90,41 @@ function Settings() {
       setError(err.response?.data?.detail || "Failed to update profile");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleLanguageChange = (e) => {
+    setPreferences((prev) => ({
+      ...prev,
+      language: e.target.value,
+    }));
+  };
+
+  const handleNotificationChange = (e) => {
+    const { name, checked } = e.target;
+
+    setPreferences((prev) => ({
+      ...prev,
+      notifications: {
+        ...prev.notifications,
+        [name]: checked,
+      },
+    }));
+  };
+
+  const handleSavePreferences = async () => {
+    try {
+      setSavingPreferences(true);
+      setMessage("");
+      setError("");
+
+      const response = await API.put("/settings/preferences", preferences);
+
+      setMessage(response.data.message);
+    } catch (err) {
+      setError(err.response?.data?.detail || "Failed to update preferences");
+    } finally {
+      setSavingPreferences(false);
     }
   };
 
@@ -165,6 +220,76 @@ function Settings() {
           </button>
         </div>
       </form>
+
+      <div className="settings-card">
+        <h2>Language Preferences</h2>
+        <p>Select your preferred assistant language.</p>
+
+        <div className="settings-field">
+          <label>Preferred Language</label>
+          <select value={preferences.language} onChange={handleLanguageChange}>
+            <option value="English">English</option>
+            <option value="Telugu">Telugu</option>
+            <option value="Hindi">Hindi</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="settings-card">
+        <h2>Notification Preferences</h2>
+        <p>Choose which notifications you want to receive.</p>
+
+        <div className="notification-option">
+          <div>
+            <h4>Sales Alerts</h4>
+            <p>Receive notifications when a sale is recorded.</p>
+          </div>
+
+          <input
+            type="checkbox"
+            name="sales_alerts"
+            checked={preferences.notifications.sales_alerts}
+            onChange={handleNotificationChange}
+          />
+        </div>
+
+        <div className="notification-option">
+          <div>
+            <h4>Low Stock Alerts</h4>
+            <p>Get notified when products have low stock.</p>
+          </div>
+
+          <input
+            type="checkbox"
+            name="low_stock_alerts"
+            checked={preferences.notifications.low_stock_alerts}
+            onChange={handleNotificationChange}
+          />
+        </div>
+
+        <div className="notification-option">
+          <div>
+            <h4>Payment Alerts</h4>
+            <p>Receive notifications about payment updates.</p>
+          </div>
+
+          <input
+            type="checkbox"
+            name="payment_alerts"
+            checked={preferences.notifications.payment_alerts}
+            onChange={handleNotificationChange}
+          />
+        </div>
+
+        <button
+          type="button"
+          className="settings-save-btn"
+          onClick={handleSavePreferences}
+          disabled={savingPreferences}
+        >
+          {savingPreferences ? "Saving..." : "Save Preferences"}
+        </button>
+      </div>
     </div>
   );
 }
