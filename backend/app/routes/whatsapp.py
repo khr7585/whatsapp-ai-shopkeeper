@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 
 from app.config.database import db
 from app.services.message_processor import process_message
+from app.services.sale_service import record_whatsapp_sale
 
 
 load_dotenv()
@@ -82,26 +83,49 @@ async def whatsapp_webhook(request: Request):
                 status_code=200
             )
 
-        # Retrieve shopkeeper details
         user_id = shopkeeper["_id"]
 
         print("Shopkeeper Found:", shopkeeper["name"])
         print("Shopkeeper User ID:", user_id)
 
-        # Process incoming message
+        # Process message
         result = process_message(message)
 
         print("\nDetected Intent:", result["intent"])
 
-        if "data" in result:
-            print("Extracted Data:", result["data"])
+        # Handle sale recording
+        if result["intent"] == "record_sale":
 
-        print("\nGenerated Response:")
-        print(result["response"])
+            if "data" not in result:
 
-        print("================================================\n")
+                print("\nGenerated Response:")
+                print(result["response"])
 
-        # Return HTTP 200 to Twilio
+                return Response(
+                    content="Message processed successfully",
+                    status_code=200
+                )
+
+            sale_data = result["data"]
+
+            sale_result = record_whatsapp_sale(
+                user_id=user_id,
+                product_name=sale_data["product"],
+                quantity=sale_data["quantity"],
+                message_amount=sale_data["total_amount"]
+            )
+
+            print("\n========== SALE RESULT ==========")
+            print(sale_result["message"])
+            print("=================================\n")
+
+        else:
+
+            print("\nGenerated Response:")
+            print(result["response"])
+
+        # Custom dynamic WhatsApp replies are not available
+        # through the current Twilio free trial flow.
         return Response(
             content="Message processed successfully",
             status_code=200
