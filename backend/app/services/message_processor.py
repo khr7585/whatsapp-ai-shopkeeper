@@ -29,17 +29,21 @@ def process_message(message: str):
             "intent": "help",
             "response": (
                 "Available Commands:\n\n"
-                "1. Record a sale\n"
+                "1. Record Sale\n"
                 "Example: I sold 3 kurtas for 1500\n\n"
-                "2. Check stock\n"
-                "Example: How many shirts are available?\n\n"
-                "3. View sales\n"
+                "2. Check Stock\n"
+                "Example: How many kurtas are available?\n\n"
+                "3. View Products\n"
+                "Example: Show all products\n\n"
+                "4. Low Stock\n"
+                "Example: Which products are low in stock?\n\n"
+                "5. View Sales\n"
                 "Example: Show today's sales\n\n"
-                "4. Generate bill"
+                "6. Generate Bill"
             )
         }
 
-    # Sales report detection
+    # Sales report
     elif any(
         phrase in lower_message
         for phrase in [
@@ -54,10 +58,40 @@ def process_message(message: str):
 
         return {
             "intent": "sales_report",
-            "response": (
-                "Sales report request detected!\n"
-                "Preparing today's sales summary."
-            )
+            "response": "Preparing today's sales summary."
+        }
+
+    # Low stock
+    elif any(
+        phrase in lower_message
+        for phrase in [
+            "low stock",
+            "low-stock",
+            "running out",
+            "stock alert"
+        ]
+    ):
+
+        return {
+            "intent": "low_stock",
+            "response": "Checking low-stock products."
+        }
+
+    # Show all products
+    elif any(
+        phrase in lower_message
+        for phrase in [
+            "show all products",
+            "list all products",
+            "view all products",
+            "show products",
+            "list products"
+        ]
+    ):
+
+        return {
+            "intent": "list_products",
+            "response": "Fetching your products."
         }
 
     # Sale detection
@@ -86,13 +120,7 @@ def process_message(message: str):
                     "quantity": quantity,
                     "total_amount": amount
                 },
-                "response": (
-                    "Sale details identified!\n\n"
-                    f"Product: {product}\n"
-                    f"Quantity: {quantity}\n"
-                    f"Total Amount: ₹{amount:.2f}\n\n"
-                    "Ready for sale recording."
-                )
+                "response": "Sale details identified."
             }
 
         return {
@@ -107,18 +135,27 @@ def process_message(message: str):
     elif any(
         word in lower_message
         for word in ["stock", "available", "inventory"]
-    ):
+    ) or lower_message.startswith("is ") or lower_message.startswith("how many"):
+
+        product_name = re.sub(
+            r"\b(how many|is|are|the|stock|of|available|in stock|"
+            r"check|inventory|please|do we have|do i have)\b",
+            " ",
+            lower_message
+        )
+
+        product_name = re.sub(r"[?.,!]", " ", product_name)
+        product_name = " ".join(product_name.split())
 
         return {
             "intent": "check_inventory",
-            "response": (
-                "Inventory request detected!\n"
-                "Please specify the product name.\n\n"
-                "Example: How many shirts are available?"
-            )
+            "data": {
+                "product": product_name
+            },
+            "response": "Checking product availability."
         }
 
-    # Billing detection
+    # Billing
     elif any(
         word in lower_message
         for word in ["bill", "invoice"]
@@ -143,7 +180,7 @@ def process_message(message: str):
             "response": "You're welcome! Let me know if you need any help."
         }
 
-    # Unknown message
+    # Unknown
     else:
 
         return {

@@ -7,8 +7,16 @@ from twilio.request_validator import RequestValidator
 from dotenv import load_dotenv
 
 from app.config.database import db
+
 from app.services.message_processor import process_message
+
 from app.services.sale_service import record_whatsapp_sale
+
+from app.services.inventory_service import (
+    check_product_stock,
+    get_all_products,
+    get_low_stock_products
+)
 
 
 load_dotenv()
@@ -93,7 +101,10 @@ async def whatsapp_webhook(request: Request):
 
         print("\nDetected Intent:", result["intent"])
 
-        # Handle sale recording
+        # ==========================================
+        # 1. HANDLE SALE RECORDING
+        # ==========================================
+
         if result["intent"] == "record_sale":
 
             if "data" not in result:
@@ -119,13 +130,60 @@ async def whatsapp_webhook(request: Request):
             print(sale_result["message"])
             print("=================================\n")
 
+        # ==========================================
+        # 2. HANDLE INVENTORY CHECK
+        # ==========================================
+
+        elif result["intent"] == "check_inventory":
+
+            product_name = result["data"]["product"]
+
+            inventory_result = check_product_stock(
+                user_id,
+                product_name
+            )
+
+            print("\n========== INVENTORY RESULT ==========")
+            print(inventory_result["message"])
+            print("======================================\n")
+
+        # ==========================================
+        # 3. HANDLE ALL PRODUCTS
+        # ==========================================
+
+        elif result["intent"] == "list_products":
+
+            inventory_result = get_all_products(user_id)
+
+            print("\n========== PRODUCT LIST ==========")
+            print(inventory_result["message"])
+            print("==================================\n")
+
+        # ==========================================
+        # 4. HANDLE LOW STOCK PRODUCTS
+        # ==========================================
+
+        elif result["intent"] == "low_stock":
+
+            inventory_result = get_low_stock_products(user_id)
+
+            print("\n========== LOW STOCK PRODUCTS ==========")
+            print(inventory_result["message"])
+            print("========================================\n")
+
+        # ==========================================
+        # 5. HANDLE OTHER INTENTS
+        # ==========================================
+
         else:
 
             print("\nGenerated Response:")
             print(result["response"])
 
-        # Custom dynamic WhatsApp replies are not available
-        # through the current Twilio free trial flow.
+        # Return HTTP 200 to Twilio
+        # Dynamic WhatsApp replies are not available
+        # in the current Twilio free-trial setup.
+
         return Response(
             content="Message processed successfully",
             status_code=200
