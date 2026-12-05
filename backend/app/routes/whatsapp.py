@@ -1,13 +1,12 @@
 import os
-import json
 
 from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import Response
 
-from twilio.rest import Client
 from twilio.request_validator import RequestValidator
-
 from dotenv import load_dotenv
+
+from app.services.message_processor import process_message
 
 load_dotenv()
 
@@ -16,23 +15,7 @@ router = APIRouter(
     tags=["WhatsApp"]
 )
 
-# Twilio credentials
-TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID")
 TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN")
-
-TWILIO_WHATSAPP_NUMBER = os.getenv(
-    "TWILIO_WHATSAPP_NUMBER"
-)
-
-TWILIO_CONTENT_SID = os.getenv(
-    "TWILIO_CONTENT_SID"
-)
-
-# Initialize Twilio client
-client = Client(
-    TWILIO_ACCOUNT_SID,
-    TWILIO_AUTH_TOKEN
-)
 
 
 @router.post("/webhook")
@@ -40,7 +23,7 @@ async def whatsapp_webhook(request: Request):
 
     try:
 
-        # Receive incoming form data
+        # Receive incoming WhatsApp message
         form_data = await request.form()
 
         sender = form_data.get("From", "")
@@ -57,7 +40,7 @@ async def whatsapp_webhook(request: Request):
 
         is_valid = validator.validate(
             str(request.url),
-            form_data,
+            dict(form_data),
             signature
         )
 
@@ -68,25 +51,27 @@ async def whatsapp_webhook(request: Request):
                 detail="Invalid Twilio signature"
             )
 
-        print("Incoming WhatsApp Message:", message)
+        print("\n========== WHATSAPP MESSAGE ==========")
+
         print("Sender:", sender)
+        print("Message:", message)
 
-        # Check Content SID
-        if not TWILIO_CONTENT_SID:
+        # Process incoming message
+        result = process_message(message)
 
-            raise HTTPException(
-                status_code=500,
-                detail="Twilio Content SID is missing"
-            )
+        print("\nDetected Intent:", result["intent"])
 
-        # Send WhatsApp message using Content Template
-        client.messages.create(
-            from_=TWILIO_WHATSAPP_NUMBER,
-            to=sender,
-            content_sid=TWILIO_CONTENT_SID
-        )
+        if "data" in result:
 
-        print("WhatsApp Template Message Sent Successfully!")
+            print("Extracted Data:", result["data"])
+
+        print("\nGenerated Response:")
+        print(result["response"])
+
+        print("======================================\n")
+
+        # Return HTTP 200 to Twilio.
+        # Custom WhatsApp replies are not sent in this trial flow.
 
         return Response(
             content="Message processed successfully",
