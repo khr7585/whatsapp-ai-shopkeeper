@@ -1,11 +1,13 @@
-from fastapi import APIRouter, HTTPException,Depends
+from fastapi import APIRouter, HTTPException, Depends
 from pymongo.errors import DuplicateKeyError
+
 from app.config.database import db
 from app.schemas.user import (
     UserCreate,
     UserResponse,
     UserLogin,
-    TokenResponse
+    TokenResponse,
+    WhatsAppNumberUpdate
 )
 from app.utils.security import (
     hash_password,
@@ -23,11 +25,10 @@ router = APIRouter(
 users_collection = db["users"]
 
 
-# 1. USER REGISTRATION
+# USER REGISTRATION
 @router.post("/register", response_model=UserResponse)
 def register_user(user: UserCreate):
 
-    # Check whether email already exists
     existing_user = users_collection.find_one(
         {"email": user.email.strip().lower()}
     )
@@ -38,13 +39,11 @@ def register_user(user: UserCreate):
             detail="Email already registered"
         )
 
-    # Hash password
     hashed_password = hash_password(user.password)
 
-    # Create user document
     user_data = {
         "name": user.name,
-        "email": user.email,
+        "email": user.email.strip().lower(),
         "password": hashed_password
     }
 
@@ -64,11 +63,10 @@ def register_user(user: UserCreate):
     }
 
 
-# 2. USER LOGIN
+# USER LOGIN
 @router.post("/login", response_model=TokenResponse)
 def login_user(user: UserLogin):
 
-    # Find user by email
     existing_user = users_collection.find_one(
         {"email": user.email}
     )
@@ -79,7 +77,6 @@ def login_user(user: UserLogin):
             detail="Invalid email or password"
         )
 
-    # Verify password
     if not verify_password(
         user.password,
         existing_user["password"]
@@ -89,7 +86,6 @@ def login_user(user: UserLogin):
             detail="Invalid email or password"
         )
 
-    # Generate JWT access token
     access_token = create_access_token(
         data={
             "sub": str(existing_user["_id"])
@@ -100,6 +96,9 @@ def login_user(user: UserLogin):
         "access_token": access_token,
         "token_type": "bearer"
     }
+
+
+# GET USER PROFILE
 @router.get("/me")
 def get_user_profile(
     current_user: dict = Depends(get_current_user)
@@ -108,5 +107,39 @@ def get_user_profile(
     return {
         "id": str(current_user["_id"]),
         "name": current_user["name"],
-        "email": current_user["email"]
+        "email": current_user["email"],
+        "phone_number": current_user.get("phone_number")
+    }
+
+
+# LINK WHATSAPP NUMBER
+@router.post("/link-whatsapp")
+def link_whatsapp_number(
+    data: WhatsAppNumberUpdate,
+    current_user: dict = Depends(get_current_user)
+):
+
+    existing_user = users_collection.find_one({
+        "phone_number": data.phone_number,
+        "_id": {"$ne": current_user["_id"]}
+    })
+
+    if existing_user:
+        raise HTTPException(
+            status_code=400,
+            detail="This WhatsApp number is already linked to another account"
+        )
+
+    users_collection.update_one(
+        {"_id": current_user["_id"]},
+        {
+            "$set": {
+                "phone_number": data.phone_number
+            }
+        }
+    )
+
+    return {
+        "message": "WhatsApp number linked successfully",
+        "phone_number": data.phone_number
     }

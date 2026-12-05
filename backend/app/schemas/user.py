@@ -1,4 +1,5 @@
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
+import re
 
 
 class UserCreate(BaseModel):
@@ -21,3 +22,19 @@ class UserResponse(BaseModel):
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
+
+
+class WhatsAppNumberUpdate(BaseModel):
+    phone_number: str
+
+    @field_validator("phone_number")
+    @classmethod
+    def validate_phone_number(cls, value):
+        value = value.strip()
+
+        if not re.fullmatch(r"\+[1-9]\d{7,14}", value):
+            raise ValueError(
+                "Enter a valid phone number with country code, e.g. +919876543210"
+            )
+
+        return value
