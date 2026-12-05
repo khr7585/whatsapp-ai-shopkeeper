@@ -6,7 +6,7 @@ def process_message(message: str):
     message = message.strip()
     lower_message = message.lower()
 
-    # Greeting
+    # 1. Greeting
     if lower_message in ["hello", "hi", "hey", "hii"]:
 
         return {
@@ -22,7 +22,7 @@ def process_message(message: str):
             )
         }
 
-    # Help
+    # 2. Help
     elif lower_message == "help":
 
         return {
@@ -37,13 +37,52 @@ def process_message(message: str):
                 "Example: Show all products\n\n"
                 "4. Low Stock\n"
                 "Example: Which products are low in stock?\n\n"
-                "5. View Sales\n"
+                "5. Today's Sales\n"
                 "Example: Show today's sales\n\n"
-                "6. Generate Bill"
+                "6. Monthly Sales\n"
+                "Example: Show monthly sales\n\n"
+                "7. Top Selling Product\n"
+                "Example: Which product sold the most?\n\n"
+                "8. Generate Bill"
             )
         }
 
-    # Sales report
+    # 3. Top-selling product
+    elif any(
+        phrase in lower_message
+        for phrase in [
+            "which product sold the most",
+            "top selling product",
+            "best selling product",
+            "most sold product",
+            "top-selling product"
+        ]
+    ):
+
+        return {
+            "intent": "top_selling_product",
+            "response": "Fetching your top-selling product."
+        }
+
+    # 4. Monthly sales report
+    elif any(
+        phrase in lower_message
+        for phrase in [
+            "monthly sales",
+            "sales this month",
+            "show monthly report",
+            "monthly report",
+            "this month's sales",
+            "this months sales"
+        ]
+    ):
+
+        return {
+            "intent": "monthly_sales",
+            "response": "Preparing your monthly sales report."
+        }
+
+    # 5. Today's sales report
     elif any(
         phrase in lower_message
         for phrase in [
@@ -52,16 +91,21 @@ def process_message(message: str):
             "show sales",
             "sales report",
             "today sales",
-            "view sales"
+            "view sales",
+            "how much did i earn today",
+            "how much i earned today",
+            "earnings today",
+            "today revenue",
+            "how many sales today"
         ]
     ):
 
         return {
-            "intent": "sales_report",
-            "response": "Preparing today's sales summary."
+            "intent": "today_sales",
+            "response": "Preparing today's sales report."
         }
 
-    # Low stock
+    # 6. Low stock
     elif any(
         phrase in lower_message
         for phrase in [
@@ -77,7 +121,7 @@ def process_message(message: str):
             "response": "Checking low-stock products."
         }
 
-    # Show all products
+    # 7. Show all products
     elif any(
         phrase in lower_message
         for phrase in [
@@ -94,8 +138,11 @@ def process_message(message: str):
             "response": "Fetching your products."
         }
 
-    # Sale detection
-    elif any(word in lower_message for word in ["sold", "sale"]):
+    # 8. Sale detection
+    elif any(
+        word in lower_message
+        for word in ["sold", "sale"]
+    ):
 
         quantity_match = re.search(
             r"(\d+)\s+([a-zA-Z]+)",
@@ -131,7 +178,7 @@ def process_message(message: str):
             )
         }
 
-    # Inventory detection
+    # 9. Inventory detection
     elif any(
         word in lower_message
         for word in ["stock", "available", "inventory"]
@@ -155,7 +202,7 @@ def process_message(message: str):
             "response": "Checking product availability."
         }
 
-    # Billing
+    # 10. Billing
     elif any(
         word in lower_message
         for word in ["bill", "invoice"]
@@ -169,7 +216,7 @@ def process_message(message: str):
             )
         }
 
-    # Thanks
+    # 11. Thanks
     elif any(
         phrase in lower_message
         for phrase in ["thanks", "thank you"]
@@ -180,7 +227,7 @@ def process_message(message: str):
             "response": "You're welcome! Let me know if you need any help."
         }
 
-    # Unknown
+    # 12. Unknown
     else:
 
         return {

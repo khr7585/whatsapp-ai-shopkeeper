@@ -9,13 +9,17 @@ from dotenv import load_dotenv
 from app.config.database import db
 
 from app.services.message_processor import process_message
-
 from app.services.sale_service import record_whatsapp_sale
 
 from app.services.inventory_service import (
     check_product_stock,
     get_all_products,
     get_low_stock_products
+)
+
+from app.services.report_service import (
+    generate_sales_summary,
+    get_top_selling_product
 )
 
 
@@ -36,7 +40,10 @@ async def whatsapp_webhook(request: Request):
 
     try:
 
-        # Receive incoming WhatsApp message
+        # ==========================================
+        # 1. RECEIVE INCOMING WHATSAPP MESSAGE
+        # ==========================================
+
         form_data = await request.form()
 
         sender = form_data.get("From", "")
@@ -46,12 +53,16 @@ async def whatsapp_webhook(request: Request):
         print("Sender:", sender)
         print("Message:", message)
 
-        # Validate Twilio signature
+        # ==========================================
+        # 2. VALIDATE TWILIO SIGNATURE
+        # ==========================================
+
         signature = request.headers.get(
             "X-Twilio-Signature", ""
         )
 
         if not TWILIO_AUTH_TOKEN:
+
             raise HTTPException(
                 status_code=500,
                 detail="Twilio authentication token is missing"
@@ -66,6 +77,7 @@ async def whatsapp_webhook(request: Request):
         )
 
         if not is_valid:
+
             raise HTTPException(
                 status_code=403,
                 detail="Invalid Twilio signature"
@@ -73,7 +85,10 @@ async def whatsapp_webhook(request: Request):
 
         print("Twilio Signature: Valid")
 
-        # Identify shopkeeper
+        # ==========================================
+        # 3. IDENTIFY SHOPKEEPER
+        # ==========================================
+
         phone_number = sender.replace(
             "whatsapp:", ""
         ).strip()
@@ -96,13 +111,16 @@ async def whatsapp_webhook(request: Request):
         print("Shopkeeper Found:", shopkeeper["name"])
         print("Shopkeeper User ID:", user_id)
 
-        # Process message
+        # ==========================================
+        # 4. PROCESS MESSAGE
+        # ==========================================
+
         result = process_message(message)
 
         print("\nDetected Intent:", result["intent"])
 
         # ==========================================
-        # 1. HANDLE SALE RECORDING
+        # 5. HANDLE SALE RECORDING
         # ==========================================
 
         if result["intent"] == "record_sale":
@@ -131,7 +149,7 @@ async def whatsapp_webhook(request: Request):
             print("=================================\n")
 
         # ==========================================
-        # 2. HANDLE INVENTORY CHECK
+        # 6. HANDLE INVENTORY CHECK
         # ==========================================
 
         elif result["intent"] == "check_inventory":
@@ -148,7 +166,7 @@ async def whatsapp_webhook(request: Request):
             print("======================================\n")
 
         # ==========================================
-        # 3. HANDLE ALL PRODUCTS
+        # 7. HANDLE ALL PRODUCTS
         # ==========================================
 
         elif result["intent"] == "list_products":
@@ -160,7 +178,7 @@ async def whatsapp_webhook(request: Request):
             print("==================================\n")
 
         # ==========================================
-        # 4. HANDLE LOW STOCK PRODUCTS
+        # 8. HANDLE LOW STOCK PRODUCTS
         # ==========================================
 
         elif result["intent"] == "low_stock":
@@ -172,7 +190,49 @@ async def whatsapp_webhook(request: Request):
             print("========================================\n")
 
         # ==========================================
-        # 5. HANDLE OTHER INTENTS
+        # 9. HANDLE TODAY'S SALES REPORT
+        # ==========================================
+
+        elif result["intent"] == "today_sales":
+
+            report_result = generate_sales_summary(
+                user_id,
+                "today"
+            )
+
+            print("\n========== TODAY'S SALES REPORT ==========")
+            print(report_result["message"])
+            print("==========================================\n")
+
+        # ==========================================
+        # 10. HANDLE MONTHLY SALES REPORT
+        # ==========================================
+
+        elif result["intent"] == "monthly_sales":
+
+            report_result = generate_sales_summary(
+                user_id,
+                "monthly"
+            )
+
+            print("\n========== MONTHLY SALES REPORT ==========")
+            print(report_result["message"])
+            print("==========================================\n")
+
+        # ==========================================
+        # 11. HANDLE TOP-SELLING PRODUCT
+        # ==========================================
+
+        elif result["intent"] == "top_selling_product":
+
+            report_result = get_top_selling_product(user_id)
+
+            print("\n========== TOP SELLING PRODUCT ==========")
+            print(report_result["message"])
+            print("=========================================\n")
+
+        # ==========================================
+        # 12. HANDLE OTHER INTENTS
         # ==========================================
 
         else:
@@ -180,9 +240,13 @@ async def whatsapp_webhook(request: Request):
             print("\nGenerated Response:")
             print(result["response"])
 
-        # Return HTTP 200 to Twilio
+        # ==========================================
+        # 13. RETURN SUCCESS RESPONSE TO TWILIO
+        # ==========================================
+
         # Dynamic WhatsApp replies are not available
         # in the current Twilio free-trial setup.
+        # Results are currently displayed in the backend terminal.
 
         return Response(
             content="Message processed successfully",
