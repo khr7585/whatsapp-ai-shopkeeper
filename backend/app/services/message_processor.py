@@ -1,6 +1,137 @@
 import re
 
 
+def extract_billing_details(message: str):
+
+    lower_message = message.lower().strip()
+
+    # Extract customer name
+    customer_match = re.search(
+        r"customer\s*:\s*([^\n,]+)",
+        message,
+        re.IGNORECASE
+    )
+
+    customer_name = (
+        customer_match.group(1).strip()
+        if customer_match else None
+    )
+
+    # Extract customer phone
+    phone_match = re.search(
+        r"(?:phone|mobile)\s*:\s*(\+?\d{10,15})",
+        message,
+        re.IGNORECASE
+    )
+
+    customer_phone = (
+        phone_match.group(1).strip()
+        if phone_match else None
+    )
+
+    # Extract discount
+    discount_match = re.search(
+        r"discount\s*:\s*₹?\s*(\d+(?:\.\d+)?)",
+        message,
+        re.IGNORECASE
+    )
+
+    discount = (
+        float(discount_match.group(1))
+        if discount_match else 0
+    )
+
+    # Remove customer details before extracting products
+    product_text = re.sub(
+        r"customer\s*:.*",
+        "",
+        message,
+        flags=re.IGNORECASE
+    )
+
+    product_text = re.sub(
+        r"(?:phone|mobile)\s*:\s*\+?\d{10,15}",
+        "",
+        product_text,
+        flags=re.IGNORECASE
+    )
+
+    product_text = re.sub(
+        r"discount\s*:\s*₹?\s*\d+(?:\.\d+)?",
+        "",
+        product_text,
+        flags=re.IGNORECASE
+    )
+
+    # Remove billing commands
+    product_text = re.sub(
+        r"\b(generate|create|make|prepare)\s+(?:a\s+)?(?:bill|invoice)\b",
+        "",
+        product_text,
+        flags=re.IGNORECASE
+    )
+
+    product_text = re.sub(
+        r"\b(for|please)\b",
+        "",
+        product_text,
+        flags=re.IGNORECASE
+    )
+
+    product_text = product_text.strip()
+
+    # Extract multiple products and quantities
+    item_pattern = (
+        r"(\d+)\s+(.+?)"
+        r"(?=\s+and\s+\d+\s+|,\s*\d+\s+|$)"
+    )
+
+    matches = re.finditer(
+        item_pattern,
+        product_text,
+        re.IGNORECASE
+    )
+
+    items = []
+
+    for match in matches:
+
+        quantity = int(match.group(1))
+
+        product_name = match.group(2).strip()
+
+        product_name = product_name.strip(" ,.-")
+
+        if quantity <= 0 or not product_name:
+            continue
+
+        items.append({
+            "product_name": product_name,
+            "quantity": quantity
+        })
+
+    if not items:
+
+        return {
+            "success": False,
+            "message": (
+                "I couldn't identify the products.\n\n"
+                "Example:\n"
+                "Generate bill for 2 kurtas and 1 mobile"
+            )
+        }
+
+    return {
+        "success": True,
+        "data": {
+            "customer_name": customer_name,
+            "customer_phone": customer_phone,
+            "items": items,
+            "discount": discount
+        }
+    }
+
+
 def process_message(message: str):
 
     message = message.strip()
@@ -43,11 +174,41 @@ def process_message(message: str):
                 "Example: Show monthly sales\n\n"
                 "7. Top Selling Product\n"
                 "Example: Which product sold the most?\n\n"
-                "8. Generate Bill"
+                "8. Generate Bill\n"
+                "Example: Generate bill for 2 kurtas and 1 mobile"
             )
         }
 
-    # 3. Top-selling product
+    # 3. Billing
+    elif any(
+        phrase in lower_message
+        for phrase in [
+            "generate bill",
+            "create bill",
+            "make bill",
+            "prepare bill",
+            "generate invoice",
+            "create invoice",
+            "make invoice"
+        ]
+    ):
+
+        billing_result = extract_billing_details(message)
+
+        if not billing_result["success"]:
+
+            return {
+                "intent": "generate_bill",
+                "response": billing_result["message"]
+            }
+
+        return {
+            "intent": "generate_bill",
+            "data": billing_result["data"],
+            "response": "Billing details identified successfully."
+        }
+
+    # 4. Top-selling product
     elif any(
         phrase in lower_message
         for phrase in [
@@ -64,7 +225,7 @@ def process_message(message: str):
             "response": "Fetching your top-selling product."
         }
 
-    # 4. Monthly sales report
+    # 5. Monthly sales report
     elif any(
         phrase in lower_message
         for phrase in [
@@ -82,7 +243,7 @@ def process_message(message: str):
             "response": "Preparing your monthly sales report."
         }
 
-    # 5. Today's sales report
+    # 6. Today's sales report
     elif any(
         phrase in lower_message
         for phrase in [
@@ -105,7 +266,7 @@ def process_message(message: str):
             "response": "Preparing today's sales report."
         }
 
-    # 6. Low stock
+    # 7. Low stock
     elif any(
         phrase in lower_message
         for phrase in [
@@ -121,7 +282,7 @@ def process_message(message: str):
             "response": "Checking low-stock products."
         }
 
-    # 7. Show all products
+    # 8. Show all products
     elif any(
         phrase in lower_message
         for phrase in [
@@ -138,7 +299,7 @@ def process_message(message: str):
             "response": "Fetching your products."
         }
 
-    # 8. Sale detection
+    # 9. Sale detection
     elif any(
         word in lower_message
         for word in ["sold", "sale"]
@@ -178,7 +339,7 @@ def process_message(message: str):
             )
         }
 
-    # 9. Inventory detection
+    # 10. Inventory detection
     elif any(
         word in lower_message
         for word in ["stock", "available", "inventory"]
@@ -200,20 +361,6 @@ def process_message(message: str):
                 "product": product_name
             },
             "response": "Checking product availability."
-        }
-
-    # 10. Billing
-    elif any(
-        word in lower_message
-        for word in ["bill", "invoice"]
-    ):
-
-        return {
-            "intent": "generate_bill",
-            "response": (
-                "Billing request detected!\n"
-                "Please provide customer and product details."
-            )
         }
 
     # 11. Thanks
