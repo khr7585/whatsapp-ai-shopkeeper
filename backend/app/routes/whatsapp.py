@@ -22,6 +22,13 @@ from app.services.report_service import (
     get_top_selling_product
 )
 
+from app.services.billing_service import (
+    resolve_billing_items,
+    generate_bill
+)
+
+from app.schemas.billing import BillCreate
+
 
 load_dotenv()
 
@@ -117,42 +124,95 @@ async def whatsapp_webhook(request: Request):
 
         result = process_message(message)
 
-        print("\nDetected Intent:", result["intent"])
+        intent = result["intent"]
+
+        print("\nDetected Intent:", intent)
 
         # ==========================================
         # 5. HANDLE SALE RECORDING
         # ==========================================
 
-        if result["intent"] == "record_sale":
+        if intent == "record_sale":
 
             if "data" not in result:
 
                 print("\nGenerated Response:")
                 print(result["response"])
 
-                return Response(
-                    content="Message processed successfully",
-                    status_code=200
+            else:
+
+                sale_data = result["data"]
+
+                sale_result = record_whatsapp_sale(
+                    user_id=user_id,
+                    product_name=sale_data["product"],
+                    quantity=sale_data["quantity"],
+                    message_amount=sale_data["total_amount"]
                 )
 
-            sale_data = result["data"]
-
-            sale_result = record_whatsapp_sale(
-                user_id=user_id,
-                product_name=sale_data["product"],
-                quantity=sale_data["quantity"],
-                message_amount=sale_data["total_amount"]
-            )
-
-            print("\n========== SALE RESULT ==========")
-            print(sale_result["message"])
-            print("=================================\n")
+                print("\n========== SALE RESULT ==========")
+                print(sale_result["message"])
+                print("=================================\n")
 
         # ==========================================
-        # 6. HANDLE INVENTORY CHECK
+        # 6. HANDLE BILL GENERATION
         # ==========================================
 
-        elif result["intent"] == "check_inventory":
+        elif intent == "generate_bill":
+
+            if "data" not in result:
+
+                print("\n========== BILLING ERROR ==========")
+                print(result["response"])
+                print("===================================\n")
+
+            else:
+
+                billing_data = result["data"]
+
+                # Resolve product names into MongoDB IDs
+                resolved = resolve_billing_items(
+                    user_id,
+                    billing_data["items"]
+                )
+
+                if not resolved["success"]:
+
+                    print("\n========== BILLING ERROR ==========")
+                    print(resolved["message"])
+                    print("===================================\n")
+
+                else:
+
+                    # Prepare bill request
+                    bill_data = BillCreate(
+                        customer_name=billing_data["customer_name"],
+                        customer_phone=billing_data["customer_phone"],
+                        items=[
+                            {
+                                "product_id": item["product_id"],
+                                "quantity": item["quantity"]
+                            }
+                            for item in resolved["items"]
+                        ],
+                        discount=billing_data["discount"]
+                    )
+
+                    # Generate bill using existing billing service
+                    billing_result = generate_bill(
+                        user_id=user_id,
+                        bill=bill_data
+                    )
+
+                    print("\n========== WHATSAPP BILL RESULT ==========")
+                    print(billing_result)
+                    print("==========================================\n")
+
+        # ==========================================
+        # 7. HANDLE INVENTORY CHECK
+        # ==========================================
+
+        elif intent == "check_inventory":
 
             product_name = result["data"]["product"]
 
@@ -166,10 +226,10 @@ async def whatsapp_webhook(request: Request):
             print("======================================\n")
 
         # ==========================================
-        # 7. HANDLE ALL PRODUCTS
+        # 8. HANDLE ALL PRODUCTS
         # ==========================================
 
-        elif result["intent"] == "list_products":
+        elif intent == "list_products":
 
             inventory_result = get_all_products(user_id)
 
@@ -178,10 +238,10 @@ async def whatsapp_webhook(request: Request):
             print("==================================\n")
 
         # ==========================================
-        # 8. HANDLE LOW STOCK PRODUCTS
+        # 9. HANDLE LOW STOCK PRODUCTS
         # ==========================================
 
-        elif result["intent"] == "low_stock":
+        elif intent == "low_stock":
 
             inventory_result = get_low_stock_products(user_id)
 
@@ -190,10 +250,10 @@ async def whatsapp_webhook(request: Request):
             print("========================================\n")
 
         # ==========================================
-        # 9. HANDLE TODAY'S SALES REPORT
+        # 10. HANDLE TODAY'S SALES REPORT
         # ==========================================
 
-        elif result["intent"] == "today_sales":
+        elif intent == "today_sales":
 
             report_result = generate_sales_summary(
                 user_id,
@@ -205,10 +265,10 @@ async def whatsapp_webhook(request: Request):
             print("==========================================\n")
 
         # ==========================================
-        # 10. HANDLE MONTHLY SALES REPORT
+        # 11. HANDLE MONTHLY SALES REPORT
         # ==========================================
 
-        elif result["intent"] == "monthly_sales":
+        elif intent == "monthly_sales":
 
             report_result = generate_sales_summary(
                 user_id,
@@ -220,10 +280,10 @@ async def whatsapp_webhook(request: Request):
             print("==========================================\n")
 
         # ==========================================
-        # 11. HANDLE TOP-SELLING PRODUCT
+        # 12. HANDLE TOP-SELLING PRODUCT
         # ==========================================
 
-        elif result["intent"] == "top_selling_product":
+        elif intent == "top_selling_product":
 
             report_result = get_top_selling_product(user_id)
 
@@ -232,7 +292,7 @@ async def whatsapp_webhook(request: Request):
             print("=========================================\n")
 
         # ==========================================
-        # 12. HANDLE OTHER INTENTS
+        # 13. HANDLE OTHER INTENTS
         # ==========================================
 
         else:
@@ -241,12 +301,12 @@ async def whatsapp_webhook(request: Request):
             print(result["response"])
 
         # ==========================================
-        # 13. RETURN SUCCESS RESPONSE TO TWILIO
+        # 14. RETURN SUCCESS RESPONSE TO TWILIO
         # ==========================================
 
-        # Dynamic WhatsApp replies are not available
-        # in the current Twilio free-trial setup.
-        # Results are currently displayed in the backend terminal.
+        # Currently, processing results are displayed
+        # in the backend terminal.
+        # WhatsApp reply integration will be handled separately.
 
         return Response(
             content="Message processed successfully",
