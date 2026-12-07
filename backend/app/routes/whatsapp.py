@@ -3,7 +3,9 @@ import os
 from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import Response
 
+from twilio.twiml.messaging_response import MessagingResponse
 from twilio.request_validator import RequestValidator
+
 from dotenv import load_dotenv
 
 from app.config.database import db
@@ -41,6 +43,67 @@ users_collection = db["users"]
 
 TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN")
 
+
+# ==========================================
+# FORMAT BILL REPLY
+# ==========================================
+
+def format_bill_reply(billing_result):
+
+    bill = billing_result["bill"]
+
+    message = "✅ BILL GENERATED SUCCESSFULLY!\n\n"
+
+    message += f"Invoice: {bill['bill_number']}\n"
+
+    message += (
+        f"Customer: "
+        f"{bill.get('customer_name') or 'Walk-in Customer'}\n\n"
+    )
+
+    message += "ITEMS:\n"
+
+    for index, item in enumerate(bill["items"], start=1):
+
+        message += (
+            f"{index}. {item['product_name']} - "
+            f"{item['quantity']} x ₹{item['unit_price']:.2f} "
+            f"= ₹{item['total_price']:.2f}\n"
+        )
+
+    message += "\n"
+
+    message += f"Subtotal: ₹{bill['subtotal']:.2f}\n"
+
+    message += f"Discount: ₹{bill['discount']:.2f}\n"
+
+    message += f"Total Amount: ₹{bill['total_amount']:.2f}\n\n"
+
+    message += "Thank you! 🙏"
+
+    return message
+
+
+# ==========================================
+# CREATE TWILIO WHATSAPP RESPONSE
+# ==========================================
+
+def create_twilio_response(message):
+
+    twilio_response = MessagingResponse()
+
+    twilio_response.message(message)
+
+    return Response(
+        content=str(twilio_response),
+        media_type="application/xml",
+        status_code=200
+    )
+
+
+# ==========================================
+# WHATSAPP WEBHOOK
+# ==========================================
 
 @router.post("/webhook")
 async def whatsapp_webhook(request: Request):
@@ -108,9 +171,9 @@ async def whatsapp_webhook(request: Request):
 
             print("Shopkeeper account not found!")
 
-            return Response(
-                content="WhatsApp number is not registered.",
-                status_code=200
+            return create_twilio_response(
+                "Your WhatsApp number is not registered. "
+                "Please register your account first."
             )
 
         user_id = shopkeeper["_id"]
@@ -126,6 +189,11 @@ async def whatsapp_webhook(request: Request):
 
         intent = result["intent"]
 
+        reply_message = result.get(
+            "response",
+            "Your request has been processed."
+        )
+
         print("\nDetected Intent:", intent)
 
         # ==========================================
@@ -139,6 +207,8 @@ async def whatsapp_webhook(request: Request):
                 print("\nGenerated Response:")
                 print(result["response"])
 
+                reply_message = result["response"]
+
             else:
 
                 sale_data = result["data"]
@@ -149,6 +219,8 @@ async def whatsapp_webhook(request: Request):
                     quantity=sale_data["quantity"],
                     message_amount=sale_data["total_amount"]
                 )
+
+                reply_message = sale_result["message"]
 
                 print("\n========== SALE RESULT ==========")
                 print(sale_result["message"])
@@ -166,11 +238,14 @@ async def whatsapp_webhook(request: Request):
                 print(result["response"])
                 print("===================================\n")
 
+                reply_message = result["response"]
+
             else:
 
                 billing_data = result["data"]
 
                 # Resolve product names into MongoDB IDs
+
                 resolved = resolve_billing_items(
                     user_id,
                     billing_data["items"]
@@ -182,12 +257,16 @@ async def whatsapp_webhook(request: Request):
                     print(resolved["message"])
                     print("===================================\n")
 
+                    reply_message = resolved["message"]
+
                 else:
 
                     # Prepare bill request
+
                     bill_data = BillCreate(
                         customer_name=billing_data["customer_name"],
                         customer_phone=billing_data["customer_phone"],
+
                         items=[
                             {
                                 "product_id": item["product_id"],
@@ -195,13 +274,21 @@ async def whatsapp_webhook(request: Request):
                             }
                             for item in resolved["items"]
                         ],
+
                         discount=billing_data["discount"]
                     )
 
-                    # Generate bill using existing billing service
+                    # Generate bill
+
                     billing_result = generate_bill(
                         user_id=user_id,
                         bill=bill_data
+                    )
+
+                    # Format bill for WhatsApp
+
+                    reply_message = format_bill_reply(
+                        billing_result
                     )
 
                     print("\n========== WHATSAPP BILL RESULT ==========")
@@ -221,6 +308,8 @@ async def whatsapp_webhook(request: Request):
                 product_name
             )
 
+            reply_message = inventory_result["message"]
+
             print("\n========== INVENTORY RESULT ==========")
             print(inventory_result["message"])
             print("======================================\n")
@@ -233,6 +322,8 @@ async def whatsapp_webhook(request: Request):
 
             inventory_result = get_all_products(user_id)
 
+            reply_message = inventory_result["message"]
+
             print("\n========== PRODUCT LIST ==========")
             print(inventory_result["message"])
             print("==================================\n")
@@ -244,6 +335,8 @@ async def whatsapp_webhook(request: Request):
         elif intent == "low_stock":
 
             inventory_result = get_low_stock_products(user_id)
+
+            reply_message = inventory_result["message"]
 
             print("\n========== LOW STOCK PRODUCTS ==========")
             print(inventory_result["message"])
@@ -260,6 +353,8 @@ async def whatsapp_webhook(request: Request):
                 "today"
             )
 
+            reply_message = report_result["message"]
+
             print("\n========== TODAY'S SALES REPORT ==========")
             print(report_result["message"])
             print("==========================================\n")
@@ -275,6 +370,8 @@ async def whatsapp_webhook(request: Request):
                 "monthly"
             )
 
+            reply_message = report_result["message"]
+
             print("\n========== MONTHLY SALES REPORT ==========")
             print(report_result["message"])
             print("==========================================\n")
@@ -287,6 +384,8 @@ async def whatsapp_webhook(request: Request):
 
             report_result = get_top_selling_product(user_id)
 
+            reply_message = report_result["message"]
+
             print("\n========== TOP SELLING PRODUCT ==========")
             print(report_result["message"])
             print("=========================================\n")
@@ -298,22 +397,20 @@ async def whatsapp_webhook(request: Request):
         else:
 
             print("\nGenerated Response:")
-            print(result["response"])
+            print(reply_message)
 
         # ==========================================
-        # 14. RETURN SUCCESS RESPONSE TO TWILIO
+        # 14. SEND AUTOMATIC WHATSAPP REPLY
         # ==========================================
 
-        # Currently, processing results are displayed
-        # in the backend terminal.
-        # WhatsApp reply integration will be handled separately.
+        print("\n========== SENDING WHATSAPP REPLY ==========")
+        print(reply_message)
+        print("============================================\n")
 
-        return Response(
-            content="Message processed successfully",
-            status_code=200
-        )
+        return create_twilio_response(reply_message)
 
     except HTTPException:
+
         raise
 
     except Exception as e:
