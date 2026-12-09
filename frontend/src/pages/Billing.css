@@ -885,3 +885,42 @@
     padding: 15px;
   }
 }
+/* Billing Action Buttons */
+
+.billing-action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.billing-download-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+
+  padding: 10px 16px;
+
+  background: #2563eb;
+  color: white;
+
+  border: none;
+  border-radius: 8px;
+
+  font-size: 14px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition: background 0.2s ease;
+}
+
+.billing-download-btn:hover {
+  background: #1d4ed8;
+}
+
+.billing-download-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

@@ -43,6 +43,37 @@ function Billing() {
     fetchBills();
   }, []);
 
+  const downloadInvoicePDF = async (bill) => {
+    try {
+      const response = await API.get(`/billing/${bill.id}/pdf`, {
+        responseType: "blob",
+      });
+
+      const url = window.URL.createObjectURL(
+        new Blob([response.data], {
+          type: "application/pdf",
+        }),
+      );
+
+      const link = document.createElement("a");
+
+      link.href = url;
+
+      link.download = `${bill.bill_number}.pdf`;
+
+      document.body.appendChild(link);
+
+      link.click();
+
+      document.body.removeChild(link);
+
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error("PDF Download Error:", error);
+
+      setError("Failed to download invoice PDF.");
+    }
+  };
   const fetchBills = async () => {
     try {
       setHistoryLoading(true);
@@ -57,14 +88,14 @@ function Billing() {
     }
   };
   const filteredBills = bills.filter((bill) => {
-  const search = searchBill.toLowerCase().trim();
+    const search = searchBill.toLowerCase().trim();
 
-  return (
-    (bill.bill_number || "").toLowerCase().includes(search) ||
-    (bill.customer_name || "").toLowerCase().includes(search) ||
-    (bill.customer_phone || "").includes(search)
-  );
-});
+    return (
+      (bill.bill_number || "").toLowerCase().includes(search) ||
+      (bill.customer_name || "").toLowerCase().includes(search) ||
+      (bill.customer_phone || "").includes(search)
+    );
+  });
   const fetchProducts = async () => {
     try {
       setLoading(true);
@@ -210,7 +241,8 @@ function Billing() {
       setCustomerPhone("");
       setDiscount(0);
 
-      fetchProducts();
+      await fetchProducts();
+      await fetchBills();
     } catch (err) {
       setError(
         err.response?.data?.detail ||
@@ -523,13 +555,23 @@ function Billing() {
                         <td>₹{Number(bill.total_amount).toFixed(2)}</td>
 
                         <td>
-                          <button
-                            className="billing-view-btn"
-                            onClick={() => setSelectedHistoryBill(bill)}
-                          >
-                            <Eye size={16} />
-                            View
-                          </button>
+                          <div className="billing-action-buttons">
+                            <button
+                              className="billing-view-btn"
+                              onClick={() => setSelectedHistoryBill(bill)}
+                            >
+                              <Eye size={16} />
+                              View
+                            </button>
+
+                            <button
+                              className="billing-download-btn"
+                              onClick={() => downloadInvoicePDF(bill)}
+                            >
+                              <FileText size={16} />
+                              PDF
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -615,16 +657,26 @@ function Billing() {
                     </h3>
                   </div>
 
-                  <button
-                    className="billing-print-btn"
-                    onClick={() => {
-                      setGeneratedBill(selectedHistoryBill);
-                      setSelectedHistoryBill(null);
-                    }}
-                  >
-                    <Printer size={17} />
-                    Print Invoice
-                  </button>
+                  <div className="billing-action-buttons">
+                    <button
+                      className="billing-print-btn"
+                      onClick={() => {
+                        setGeneratedBill(selectedHistoryBill);
+                        setSelectedHistoryBill(null);
+                      }}
+                    >
+                      <Printer size={17} />
+                      Print Invoice
+                    </button>
+
+                    <button
+                      className="billing-download-btn"
+                      onClick={() => downloadInvoicePDF(selectedHistoryBill)}
+                    >
+                      <FileText size={17} />
+                      Download PDF
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -644,10 +696,20 @@ function Billing() {
                 New Bill
               </button>
 
-              <button className="billing-print-btn" onClick={handlePrint}>
-                <Printer size={17} />
-                Print Invoice
-              </button>
+              <div className="billing-action-buttons">
+                <button className="billing-print-btn" onClick={handlePrint}>
+                  <Printer size={17} />
+                  Print Invoice
+                </button>
+
+                <button
+                  className="billing-download-btn"
+                  onClick={() => downloadInvoicePDF(generatedBill)}
+                >
+                  <FileText size={17} />
+                  Download PDF
+                </button>
+              </div>
             </div>
           </div>
 
