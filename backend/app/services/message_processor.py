@@ -267,14 +267,39 @@ def process_message(message: str):
         }
 
     # 7. Low stock
-    elif any(
-        phrase in lower_message
-        for phrase in [
-            "low stock",
-            "low-stock",
-            "running out",
-            "stock alert"
-        ]
+        # 7. Multilingual Low-Stock Detection
+
+    # English
+    english_low_stock_words = [
+        "low stock",
+        "low-stock",
+        "running out",
+        "stock alert",
+        "products running low",
+        "which products are low"
+    ]
+
+    # Telugu
+    telugu_low_stock_words = [
+        "తక్కువ స్టాక్",
+        "స్టాక్ తక్కువ",
+        "స్టాక్ అయిపోయింది",
+        "తక్కువగా ఉన్నాయి"
+    ]
+
+    # Hindi
+    hindi_low_stock_words = [
+        "कम स्टॉक",
+        "स्टॉक कम",
+        "स्टॉक खत्म",
+        "कम बचा है",
+        "कम बचे हैं"
+    ]
+
+    if (
+        any(word in lower_message for word in english_low_stock_words)
+        or any(word in message for word in telugu_low_stock_words)
+        or any(word in message for word in hindi_low_stock_words)
     ):
 
         return {
