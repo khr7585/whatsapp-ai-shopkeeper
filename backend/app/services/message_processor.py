@@ -299,7 +299,83 @@ def process_message(message: str):
             "response": "Fetching your products."
         }
 
-    # 9. Sale detection
+    # 9. Sale detection - Telugu, Hindi and English
+
+    # Telugu sale detection
+    telugu_sale = re.search(
+        r"(\d[\d,]*)\s*కి\s*(\d+)\s*([\u0C00-\u0C7F]+)\s*(?:అమ్మాను|అమ్మాము|అమ్మాడు|అమ్మింది|అమ్మారు)",
+        message
+    )
+
+    if telugu_sale:
+
+        amount = float(
+            telugu_sale.group(1).replace(",", "")
+        )
+
+        quantity = int(telugu_sale.group(2))
+
+        product = telugu_sale.group(3)
+
+        telugu_products = {
+            "కుర్తాలు": "kurta",
+            "కుర్తా": "kurta",
+            "కుర్తాలను": "kurta",
+            "చొక్కాలు": "shirt",
+            "చొక్కా": "shirt",
+            "మొబైల్స్": "mobile",
+            "మొబైల్": "mobile"
+        }
+
+        product = telugu_products.get(product, product)
+
+        return {
+            "intent": "record_sale",
+            "data": {
+                "product": product,
+                "quantity": quantity,
+                "total_amount": amount
+            },
+            "response": "Sale details identified successfully."
+        }
+
+    # Hindi sale detection
+    hindi_sale = re.search(
+        r"(\d[\d,]*)\s*में\s*(\d+)\s*([\u0900-\u097F]+)\s*(?:बेचे|बेची|बेचा|बेचें)",
+        message
+    )
+
+    if hindi_sale:
+
+        amount = float(
+            hindi_sale.group(1).replace(",", "")
+        )
+
+        quantity = int(hindi_sale.group(2))
+
+        product = hindi_sale.group(3)
+
+        hindi_products = {
+            "कुर्ते": "kurta",
+            "कुर्ता": "kurta",
+            "कुर्तों": "kurta",
+            "शर्ट": "shirt",
+            "मोबाइल": "mobile"
+        }
+
+        product = hindi_products.get(product, product)
+
+        return {
+            "intent": "record_sale",
+            "data": {
+                "product": product,
+                "quantity": quantity,
+                "total_amount": amount
+            },
+            "response": "Sale details identified successfully."
+        }
+
+    # English sale detection
     elif any(
         word in lower_message
         for word in ["sold", "sale"]
@@ -318,8 +394,19 @@ def process_message(message: str):
         if quantity_match and amount_match:
 
             quantity = int(quantity_match.group(1))
+
             product = quantity_match.group(2)
+
             amount = float(amount_match.group(1))
+
+            # Normalize common English product names
+            product_names = {
+                "kurtas": "kurta",
+                "shirts": "shirt",
+                "mobiles": "mobile"
+            }
+
+            product = product_names.get(product, product)
 
             return {
                 "intent": "record_sale",
@@ -353,6 +440,7 @@ def process_message(message: str):
         )
 
         product_name = re.sub(r"[?.,!]", " ", product_name)
+
         product_name = " ".join(product_name.split())
 
         return {
