@@ -427,6 +427,169 @@ def process_message(message: str):
         }
 
     # 10. Inventory detection
+       # 10. Multilingual Inventory Detection
+
+    # Telugu inventory detection
+    telugu_inventory_words = [
+        "ఎన్ని",
+        "స్టాక్",
+        "అందుబాటులో",
+        "ఉన్నాయా",
+        "ఉన్నాయి"
+    ]
+
+    telugu_products = {
+        "కుర్తాలు": "kurta",
+        "కుర్తాల": "kurta",
+        "కుర్తా": "kurta",
+        "చొక్కాలు": "shirt",
+        "చొక్కాల": "shirt",
+        "చొక్కా": "shirt",
+        "మొబైల్స్": "mobile",
+        "మొబైల్": "mobile"
+    }
+
+    # Hindi inventory detection
+    hindi_inventory_words = [
+        "कितने",
+        "कितनी",
+        "स्टॉक",
+        "उपलब्ध",
+        "मौजूद",
+        "हैं",
+        "है"
+    ]
+
+    hindi_products = {
+        "कुर्ते": "kurta",
+        "कुर्तों": "kurta",
+        "कुर्ता": "kurta",
+        "शर्ट": "shirt",
+        "मोबाइल": "mobile"
+    }
+
+    # Check Telugu inventory questions
+    if (
+        any(word in message for word in telugu_inventory_words)
+        and any(product in message for product in telugu_products)
+    ):
+
+        product_name = next(
+            product
+            for product in telugu_products
+            if product in message
+        )
+
+        return {
+            "intent": "check_inventory",
+            "data": {
+                "product": telugu_products[product_name]
+            },
+            "response": "Checking product availability."
+        }
+
+    # Check Hindi inventory questions
+    elif (
+        any(word in message for word in hindi_inventory_words)
+        and any(product in message for product in hindi_products)
+    ):
+
+        product_name = next(
+            product
+            for product in hindi_products
+            if product in message
+        )
+
+        return {
+            "intent": "check_inventory",
+            "data": {
+                "product": hindi_products[product_name]
+            },
+            "response": "Checking product availability."
+        }
+
+    # Existing English inventory detection
+        # 10. Multilingual Inventory Detection
+
+    # Telugu inventory detection
+    telugu_inventory_words = [
+        "ఎన్ని",
+        "స్టాక్",
+        "అందుబాటులో",
+        "ఉన్నాయా",
+        "ఉన్నాయి"
+    ]
+
+    telugu_products = {
+        "కుర్తాలు": "kurta",
+        "కుర్తాల": "kurta",
+        "కుర్తా": "kurta",
+        "చొక్కాలు": "shirt",
+        "చొక్కాల": "shirt",
+        "చొక్కా": "shirt",
+        "మొబైల్స్": "mobile",
+        "మొబైల్": "mobile"
+    }
+
+    # Hindi inventory detection
+    hindi_inventory_words = [
+        "कितने",
+        "कितनी",
+        "स्टॉक",
+        "उपलब्ध",
+        "मौजूद",
+        "हैं",
+        "है"
+    ]
+
+    hindi_products = {
+        "कुर्ते": "kurta",
+        "कुर्तों": "kurta",
+        "कुर्ता": "kurta",
+        "शर्ट": "shirt",
+        "मोबाइल": "mobile"
+    }
+
+    # Check Telugu inventory questions
+    if (
+        any(word in message for word in telugu_inventory_words)
+        and any(product in message for product in telugu_products)
+    ):
+
+        product_name = next(
+            product
+            for product in telugu_products
+            if product in message
+        )
+
+        return {
+            "intent": "check_inventory",
+            "data": {
+                "product": telugu_products[product_name]
+            },
+            "response": "Checking product availability."
+        }
+
+    # Check Hindi inventory questions
+    elif (
+        any(word in message for word in hindi_inventory_words)
+        and any(product in message for product in hindi_products)
+    ):
+
+        product_name = next(
+            product
+            for product in hindi_products
+            if product in message
+        )
+
+        return {
+            "intent": "check_inventory",
+            "data": {
+                "product": hindi_products[product_name]
+            },
+            "response": "Checking product availability."
+        }
+    # Existing English inventory detection
     elif any(
         word in lower_message
         for word in ["stock", "available", "inventory"]
@@ -440,7 +603,6 @@ def process_message(message: str):
         )
 
         product_name = re.sub(r"[?.,!]", " ", product_name)
-
         product_name = " ".join(product_name.split())
 
         return {
