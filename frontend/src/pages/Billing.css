@@ -924,3 +924,33 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+/* =====================================
+   WHATSAPP INVOICE BUTTON
+===================================== */
+
+.billing-whatsapp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 18px;
+  background: #25d366;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.billing-whatsapp-btn:hover {
+  background: #1da851;
+  transform: translateY(-1px);
+}
+
+.billing-whatsapp-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}

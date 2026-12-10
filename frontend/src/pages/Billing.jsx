@@ -11,6 +11,7 @@ import {
   Search,
   Eye,
   X,
+  MessageCircle,
 } from "lucide-react";
 
 import API from "../services/api";
@@ -29,6 +30,8 @@ function Billing() {
 
   const [loading, setLoading] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [sendingWhatsapp, setSendingWhatsapp] = useState(false);
+  const [whatsappMessage, setWhatsappMessage] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -72,6 +75,38 @@ function Billing() {
       console.error("PDF Download Error:", error);
 
       setError("Failed to download invoice PDF.");
+    }
+  };
+  // ==========================================
+  // SEND INVOICE THROUGH WHATSAPP
+  // ==========================================
+
+  const handleSendWhatsapp = async (bill) => {
+    setError("");
+    setWhatsappMessage("");
+
+    if (!bill.customer_phone) {
+      setError("Customer WhatsApp number is missing.");
+      return;
+    }
+
+    try {
+      setSendingWhatsapp(true);
+
+      const response = await API.post(`/billing/${bill.id}/send-whatsapp`);
+
+      setWhatsappMessage(
+        response.data.message || "Invoice sent to WhatsApp successfully.",
+      );
+    } catch (err) {
+      console.error("WhatsApp Invoice Error:", err);
+
+      setError(
+        err.response?.data?.detail ||
+          "Failed to send invoice through WhatsApp.",
+      );
+    } finally {
+      setSendingWhatsapp(false);
     }
   };
   const fetchBills = async () => {
@@ -709,7 +744,28 @@ function Billing() {
                   <FileText size={17} />
                   Download PDF
                 </button>
+
+                <button
+                  className="billing-whatsapp-btn"
+                  onClick={() => handleSendWhatsapp(generatedBill)}
+                  disabled={sendingWhatsapp || !generatedBill.customer_phone}
+                >
+                  <MessageCircle size={17} />
+
+                  {sendingWhatsapp ? "Sending..." : "Send WhatsApp"}
+                </button>
               </div>
+
+              {whatsappMessage && (
+                <div className="billing-alert billing-success">
+                  <CheckCircle size={18} />
+                  {whatsappMessage}
+                </div>
+              )}
+
+              {error && (
+                <div className="billing-alert billing-error">{error}</div>
+              )}
             </div>
           </div>
 
