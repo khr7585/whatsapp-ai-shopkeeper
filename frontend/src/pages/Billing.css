@@ -954,3 +954,294 @@
   cursor: not-allowed;
   transform: none;
 }
+/* =====================================
+   WHATSAPP DELIVERY STATUS
+===================================== */
+
+.billing-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 11px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.billing-status-queued {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.billing-status-sent {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.billing-status-delivered {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.billing-status-failed {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.billing-status-unknown {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.billing-status-not-sent {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+/* =====================================
+   BILLING HISTORY TABLE
+===================================== */
+
+.billing-history-table {
+  min-width: 950px;
+}
+
+.billing-history-table td {
+  vertical-align: middle;
+}
+
+.billing-small-whatsapp-btn {
+  padding: 7px 10px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+
+/* =====================================
+   DELIVERY HISTORY MODAL
+===================================== */
+
+.billing-delivery-modal {
+  max-width: 780px;
+}
+
+.billing-modal-header > div p {
+  margin-top: 5px;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.billing-delivery-section {
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.billing-delivery-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.billing-delivery-header h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  margin-bottom: 5px;
+}
+
+.billing-delivery-header p {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.billing-delivery-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: #334155;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.billing-delivery-refresh:hover {
+  background: #f8fafc;
+}
+
+.billing-no-deliveries {
+  min-height: 130px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 9px;
+  color: #94a3b8;
+}
+
+.billing-no-deliveries p {
+  font-size: 13px;
+}
+
+.billing-delivery-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.billing-delivery-item {
+  padding: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.billing-delivery-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.billing-delivery-item-top > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.billing-delivery-item-top strong {
+  font-size: 14px;
+  color: #1e293b;
+}
+
+.billing-delivery-item-top > div span {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.billing-delivery-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: #f8fafc;
+  border-radius: 7px;
+}
+
+.billing-delivery-meta p {
+  font-size: 12px;
+  color: #475569;
+  overflow-wrap: anywhere;
+}
+
+.billing-delivery-error {
+  color: #dc2626 !important;
+}
+
+/* =====================================
+   DELIVERY STATUS TIMELINE
+===================================== */
+
+.billing-status-timeline {
+  margin-top: 16px;
+}
+
+.billing-status-timeline > strong {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 13px;
+  color: #334155;
+}
+
+.billing-timeline-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.billing-timeline-dot {
+  width: 9px;
+  height: 9px;
+  min-width: 9px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: #2563eb;
+}
+
+.billing-timeline-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.billing-timeline-row > div span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.billing-timeline-row small {
+  font-size: 11px;
+  color: #64748b;
+}
+
+/* =====================================
+   MODAL ACTIONS
+===================================== */
+
+.billing-modal-actions {
+  margin-top: 22px;
+}
+
+.billing-modal-actions button {
+  margin-bottom: 5px;
+}
+
+/* =====================================
+   RESPONSIVE DELIVERY HISTORY
+===================================== */
+
+@media (max-width: 600px) {
+  .billing-delivery-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .billing-delivery-refresh {
+    width: 100%;
+  }
+
+  .billing-delivery-item {
+    padding: 12px;
+  }
+
+  .billing-delivery-item-top {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .billing-delivery-modal {
+    max-height: 95vh;
+    padding: 15px;
+  }
+
+  .billing-modal-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .billing-modal-actions button {
+    width: 100%;
+  }
+}
