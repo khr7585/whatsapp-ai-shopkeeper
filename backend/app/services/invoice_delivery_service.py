@@ -1,6 +1,7 @@
 import os
 import secrets
 import logging
+import json
 from datetime import datetime, timedelta, timezone
 
 from bson import ObjectId
@@ -38,7 +39,19 @@ tokens_collection.create_index(
     [("expires_at", ASCENDING)],
     expireAfterSeconds=0
 )
+delivery_collection.create_index(
+    [("twilio_message_sid", ASCENDING)],
+    unique=True,
+    sparse=True
+)
 
+delivery_collection.create_index(
+    [
+        ("user_id", ASCENDING),
+        ("bill_id", ASCENDING),
+        ("created_at", -1)
+    ]
+)
 
 # ==========================================
 # TWILIO CLIENT
@@ -190,84 +203,86 @@ def send_invoice_whatsapp(
     user_id
 ):
 
-    # Get and normalize customer phone number.
     customer_phone = normalize_customer_phone(
         bill.get("customer_phone")
     )
 
-    # Generate temporary secure token.
+    if not PUBLIC_BASE_URL:
+        raise ValueError(
+            "PUBLIC_BASE_URL is missing."
+        )
+
+    if not TWILIO_CONTENT_SID:
+        raise ValueError(
+            "TWILIO_CONTENT_SID is not configured."
+        )
+
     token = generate_invoice_token(
         bill_id=bill_id,
         user_id=user_id
     )
 
-    # Generate public PDF URL.
     pdf_url = generate_public_invoice_url(token)
 
-    # Connect to Twilio.
     client = get_twilio_client()
 
-    # Normalize Twilio WhatsApp sender number.
     from_number = TWILIO_WHATSAPP_NUMBER.strip()
 
     if not from_number.startswith("whatsapp:"):
-
         from_number = f"whatsapp:{from_number}"
 
-    # Customer WhatsApp number.
     to_number = f"whatsapp:{customer_phone}"
-    message_body = (
-        f"Hello {bill.get('customer_name') or 'Customer'}!\n\n"
-        f"Thank you for shopping with us.\n\n"
-        f"Your invoice {bill.get('bill_number')} is ready.\n"
-        f"Total Amount: Rs. "
-        f"{float(bill.get('total_amount', 0)):.2f}\n\n"
-        "Please find your invoice PDF attached."
-    )
+
+    now = datetime.now(timezone.utc)
 
     try:
 
-        # Send invoice PDF through WhatsApp.
-       if not TWILIO_CONTENT_SID:
-           raise ValueError("TWILIO_CONTENT_SID is not configured")
-       message = client.messages.create(
-           from_=from_number,
-           to=to_number,
-           content_sid=TWILIO_CONTENT_SID,
-           status_callback=(
-               f"{PUBLIC_BASE_URL.rstrip('/')}"
-               "/billing/whatsapp-status"
-               )
-           )
-       delivery_collection.insert_one({
+        message = client.messages.create(
+            from_=from_number,
+            to=to_number,
+            content_sid=TWILIO_CONTENT_SID,
+            status_callback=(
+                f"{PUBLIC_BASE_URL.rstrip('/')}"
+                "/billing/whatsapp-status"
+            )
+        )
 
-            "bill_id": ObjectId(bill_id),
+        delivery_collection.update_one(
+            {
+                "twilio_message_sid": message.sid
+            },
+            {
+                "$set": {
+                    "bill_id": ObjectId(bill_id),
+                    "user_id": user_id,
+                    "customer_phone": customer_phone,
+                    "pdf_url": pdf_url,
+                    "updated_at": now
+                },
+                "$setOnInsert": {
+                    "twilio_message_sid": message.sid,
+                    "status": message.status or "queued",
+                    "created_at": now
+                }
+            },
+            upsert=True
+        )
 
-            "user_id": user_id,
-
-            "customer_phone": customer_phone,
-
-            "twilio_message_sid": message.sid,
-
-            "status": message.status,
-
-            "pdf_url": pdf_url,
-
-            "created_at": datetime.now(timezone.utc)
-
-        })
-       return {
-
+        return {
             "success": True,
-
             "message": "Invoice submitted to Twilio successfully.",
-
             "message_sid": message.sid,
-
-            "status": message.status
-
+            "status": delivery_collection.find_one(
+                {"twilio_message_sid": message.sid},
+                {"status": 1}
+            ).get("status"),
+            "pdf_url": pdf_url
         }
 
     except Exception:
-        logging.exception("Twilio WhatsApp Invoice Sending Failed")
+
+        logging.exception(
+            "Twilio WhatsApp Invoice Sending Failed"
+        )
+
         raise

@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException, Depends, Request
 from fastapi.responses import StreamingResponse, Response
 from bson import ObjectId
 from twilio.request_validator import RequestValidator
-
+from datetime import datetime, timezone
 from app.services.billing_service import (
     generate_bill,
     format_bill
@@ -246,7 +246,6 @@ async def whatsapp_status(request: Request):
 
     form_data = await request.form()
 
-    # Validate Twilio webhook signature.
     auth_token = os.getenv("TWILIO_AUTH_TOKEN")
 
     if not auth_token:
@@ -275,22 +274,125 @@ async def whatsapp_status(request: Request):
         )
 
     message_sid = form_data.get("MessageSid")
-    message_status = form_data.get("MessageStatus")
+
+    message_status = (
+        form_data.get("MessageStatus")
+        or form_data.get("SmsStatus")
+    )
+
     error_code = form_data.get("ErrorCode")
+
     error_message = form_data.get("ErrorMessage")
 
     if not message_sid:
         return Response(status_code=204)
 
+    now = datetime.now(timezone.utc)
+
+    update_data = {
+        "status": message_status,
+        "updated_at": now,
+        "error_code": error_code or None,
+        "error_message": error_message or None
+    }
+
     delivery_collection.update_one(
-        {"twilio_message_sid": message_sid},
         {
-            "$set": {
-                "status": message_status,
-                "error_code": error_code,
-                "error_message": error_message
+            "twilio_message_sid": message_sid
+        },
+        {
+            "$set": update_data,
+            "$setOnInsert": {
+                "twilio_message_sid": message_sid,
+                "created_at": now
+            },
+            "$push": {
+                "status_history": {
+                    "status": message_status,
+                    "timestamp": now,
+                    "error_code": error_code or None
+                }
             }
-        }
+        },
+        upsert=True
+    )
+
+    logging.info(
+        "WhatsApp delivery updated: %s -> %s",
+        message_sid,
+        message_status
     )
 
     return Response(status_code=204)
+
+# ==========================================
+# GET WHATSAPP DELIVERY HISTORY
+# ==========================================
+
+@router.get("/{bill_id}/deliveries")
+def get_invoice_deliveries(
+    bill_id: str,
+    current_user: dict = Depends(get_current_user)
+):
+
+    if not ObjectId.is_valid(bill_id):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid bill ID"
+        )
+
+    bill = bills_collection.find_one({
+        "_id": ObjectId(bill_id),
+        "user_id": current_user["_id"]
+    })
+
+    if not bill:
+        raise HTTPException(
+            status_code=404,
+            detail="Bill not found"
+        )
+
+    deliveries = delivery_collection.find({
+        "bill_id": ObjectId(bill_id),
+        "user_id": current_user["_id"]
+    }).sort("created_at", -1)
+
+    result = []
+
+    for delivery in deliveries:
+
+        result.append({
+            "id": str(delivery["_id"]),
+            "message_sid": delivery.get(
+                "twilio_message_sid"
+            ),
+            "customer_phone": delivery.get(
+                "customer_phone"
+            ),
+            "status": delivery.get(
+                "status", "unknown"
+            ),
+            "error_code": delivery.get(
+                "error_code"
+            ),
+            "error_message": delivery.get(
+                "error_message"
+            ),
+            "pdf_url": delivery.get("pdf_url"),
+            "created_at": delivery.get(
+                "created_at"
+            ),
+            "updated_at": delivery.get(
+                "updated_at"
+            ),
+            "status_history": delivery.get(
+                "status_history", []
+            )
+        })
+
+    return {
+        "success": True,
+        "bill_id": bill_id,
+        "total_deliveries": len(result),
+        "deliveries": result
+    }
