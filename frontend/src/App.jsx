@@ -34,8 +34,27 @@ function DashboardLayout({ children }) {
   );
 }
 
+// function AppRoutes() {
+//   const { token } = useAuth();
 function AppRoutes() {
-  const { token } = useAuth();
+  const { token, authLoading } = useAuth();
+
+  if (authLoading) {
+    return (
+      <div
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          fontSize: "18px",
+          fontWeight: "500",
+        }}
+      >
+        Checking your session...
+      </div>
+    );
+  }
 
   return (
     <Routes>
