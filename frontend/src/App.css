@@ -74,6 +74,15 @@
   margin-bottom: 15px;
   font-size: 14px;
 }
+.success-message {
+  color: #16a34a;
+  background: #dcfce7;
+  padding: 10px;
+  border-radius: 6px;
+  font-size: 14px;
+  margin-bottom: 15px;
+  text-align: center;
+}
 
 .login-button {
   width: 100%;
