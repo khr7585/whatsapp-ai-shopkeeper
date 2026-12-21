@@ -105,10 +105,6 @@ function Billing() {
     return deliveries.length > 0 ? deliveries[0] : null;
   };
 
-  // ==========================================
-  // FETCH DELIVERY HISTORY FOR ONE BILL
-  // ==========================================
-
   const fetchBillDeliveries = async (billId) => {
     try {
       const response = await API.get(`/billing/${billId}/deliveries`);
@@ -126,10 +122,6 @@ function Billing() {
       return [];
     }
   };
-
-  // ==========================================
-  // LOAD DELIVERY SUMMARIES FOR BILL HISTORY
-  // ==========================================
 
   const fetchAllDeliverySummaries = async (billList) => {
     if (!billList || billList.length === 0) {
@@ -158,10 +150,6 @@ function Billing() {
 
     setDeliverySummaries(summaries);
   };
-
-  // ==========================================
-  // DOWNLOAD INVOICE PDF
-  // ==========================================
 
   const downloadInvoicePDF = async (bill) => {
     try {
@@ -193,10 +181,6 @@ function Billing() {
     }
   };
 
-  // ==========================================
-  // SEND INVOICE THROUGH WHATSAPP
-  // ==========================================
-
   const handleSendWhatsapp = async (bill) => {
     setError("");
     setWhatsappMessage("");
@@ -222,10 +206,8 @@ function Billing() {
 
       setWhatsappMessage(message);
 
-      // Refresh delivery information after sending.
       await fetchBillDeliveries(bill.id);
 
-      // Refresh the history in case this is a newly generated invoice.
       await fetchBills();
     } catch (err) {
       console.error("WhatsApp Invoice Error:", err);
@@ -241,10 +223,6 @@ function Billing() {
       setSendingBillId(null);
     }
   };
-
-  // ==========================================
-  // FETCH BILLING HISTORY
-  // ==========================================
 
   const fetchBills = async () => {
     try {
@@ -265,10 +243,6 @@ function Billing() {
     }
   };
 
-  // ==========================================
-  // FILTER BILLING HISTORY
-  // ==========================================
-
   const filteredBills = bills.filter((bill) => {
     const search = searchBill.toLowerCase().trim();
 
@@ -278,10 +252,6 @@ function Billing() {
       (bill.customer_phone || "").includes(search)
     );
   });
-
-  // ==========================================
-  // OPEN INVOICE DETAILS AND DELIVERY HISTORY
-  // ==========================================
 
   const openInvoiceDetails = async (bill) => {
     setSelectedHistoryBill(bill);
@@ -293,10 +263,6 @@ function Billing() {
     setSelectedDeliveries(deliveries);
     setDeliveryLoading(false);
   };
-
-  // ==========================================
-  // REFRESH DELIVERY HISTORY
-  // ==========================================
 
   const refreshDeliveryHistory = async () => {
     if (!selectedHistoryBill) {
@@ -310,10 +276,6 @@ function Billing() {
     setSelectedDeliveries(deliveries);
     setDeliveryLoading(false);
   };
-
-  // ==========================================
-  // FETCH PRODUCTS
-  // ==========================================
 
   const fetchProducts = async () => {
     try {
@@ -329,10 +291,6 @@ function Billing() {
       setLoading(false);
     }
   };
-
-  // ==========================================
-  // ADD PRODUCT TO CART
-  // ==========================================
 
   const addProduct = () => {
     setError("");
@@ -401,19 +359,11 @@ function Billing() {
     setQuantity(1);
   };
 
-  // ==========================================
-  // REMOVE PRODUCT
-  // ==========================================
-
   const removeProduct = (productId) => {
     setCart((previous) =>
       previous.filter((item) => item.product_id !== productId),
     );
   };
-
-  // ==========================================
-  // UPDATE PRODUCT QUANTITY
-  // ==========================================
 
   const updateQuantity = (productId, newQuantity) => {
     const qty = Number(newQuantity);
@@ -434,10 +384,6 @@ function Billing() {
     );
   };
 
-  // ==========================================
-  // BILL CALCULATIONS
-  // ==========================================
-
   const subtotal = cart.reduce(
     (total, item) => total + item.unit_price * item.quantity,
     0,
@@ -446,10 +392,6 @@ function Billing() {
   const safeDiscount = Math.min(Math.max(Number(discount) || 0, 0), subtotal);
 
   const totalAmount = Math.max(subtotal - safeDiscount, 0);
-
-  // ==========================================
-  // GENERATE BILL
-  // ==========================================
 
   const generateBill = async () => {
     setError("");
@@ -504,10 +446,6 @@ function Billing() {
     }
   };
 
-  // ==========================================
-  // NEW BILL
-  // ==========================================
-
   const handleNewBill = () => {
     setGeneratedBill(null);
     setSuccess("");
@@ -515,17 +453,9 @@ function Billing() {
     setWhatsappMessage("");
   };
 
-  // ==========================================
-  // PRINT INVOICE
-  // ==========================================
-
   const handlePrint = () => {
     window.print();
   };
-
-  // ==========================================
-  // FORMAT DATE
-  // ==========================================
 
   const formatDate = (date) => {
     if (!date) {
@@ -540,10 +470,6 @@ function Billing() {
 
     return parsedDate.toLocaleString("en-IN");
   };
-
-  // ==========================================
-  // BILLING PAGE UI
-  // ==========================================
 
   return (
     <div className="billing-page">
