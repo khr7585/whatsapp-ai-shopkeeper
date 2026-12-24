@@ -1,21 +1,22 @@
-from fastapi import APIRouter, HTTPException, Depends
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException
 from pymongo.errors import DuplicateKeyError
 
 from app.config.database import db
 from app.schemas.user import (
-    UserCreate,
-    UserResponse,
-    UserLogin,
     TokenResponse,
-    WhatsAppNumberUpdate
-)
-from app.utils.security import (
-    hash_password,
-    verify_password,
-    create_access_token
+    UserCreate,
+    UserLogin,
+    UserResponse,
+    WhatsAppNumberUpdate,
 )
 from app.utils.dependencies import get_current_user
-
+from app.utils.security import (
+    create_access_token,
+    hash_password,
+    verify_password,
+)
 
 router = APIRouter(
     prefix="/auth",
@@ -101,7 +102,7 @@ def login_user(user: UserLogin):
 # GET USER PROFILE
 @router.get("/me")
 def get_user_profile(
-    current_user: dict = Depends(get_current_user)
+    current_user: Annotated[dict, Depends(get_current_user)]
 ):
 
     return {
@@ -116,7 +117,7 @@ def get_user_profile(
 @router.post("/link-whatsapp")
 def link_whatsapp_number(
     data: WhatsAppNumberUpdate,
-    current_user: dict = Depends(get_current_user)
+    current_user: Annotated[dict, Depends(get_current_user)]
 ):
 
     existing_user = users_collection.find_one({

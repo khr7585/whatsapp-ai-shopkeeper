@@ -1,10 +1,8 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from pymongo import ReturnDocument
-from bson import ObjectId
 
-from app.config.database import db, client
-
+from app.config.database import client, db
 
 products_collection = db["products"]
 sales_collection = db["sales"]
@@ -85,50 +83,48 @@ def record_whatsapp_sale(
 
     try:
 
-        with client.start_session() as session:
+        with client.start_session() as session, session.start_transaction():
 
-            with session.start_transaction():
-
-                # Atomically reduce stock
-                updated_product = products_collection.find_one_and_update(
-                    {
-                        "_id": product_id,
-                        "user_id": user_id,
-                        "stock": {"$gte": quantity}
-                    },
-                    {
-                        "$inc": {
-                            "stock": -quantity
-                        }
-                    },
-                    return_document=ReturnDocument.AFTER,
-                    session=session
-                )
-
-                if not updated_product:
-                    raise ValueError(
-                        "Insufficient stock or product no longer available."
-                    )
-
-                # Create sale record
-                sale_data = {
+            # Atomically reduce stock
+            updated_product = products_collection.find_one_and_update(
+                {
+                    "_id": product_id,
                     "user_id": user_id,
-                    "product_id": product_id,
-                    "product_name": product["product_name"],
-                    "quantity": quantity,
-                    "unit_price": unit_price,
-                    "total_amount": total_amount,
-                    "payment_status": "paid",
-                    "created_at": datetime.now(timezone.utc),
-                    "source": "whatsapp"
-                }
+                    "stock": {"$gte": quantity}
+                },
+                {
+                    "$inc": {
+                        "stock": -quantity
+                    }
+                },
+                return_document=ReturnDocument.AFTER,
+                session=session
+            )
 
-                result = sales_collection.insert_one(
-                    sale_data,
-                    session=session
+            if not updated_product:
+                raise ValueError(
+                    "Insufficient stock or product no longer available."
                 )
 
-                sale_id = str(result.inserted_id)
+            # Create sale record
+            sale_data = {
+                "user_id": user_id,
+                "product_id": product_id,
+                "product_name": product["product_name"],
+                "quantity": quantity,
+                "unit_price": unit_price,
+                "total_amount": total_amount,
+                "payment_status": "paid",
+                "created_at": datetime.now(UTC),
+                "source": "whatsapp"
+            }
+
+            result = sales_collection.insert_one(
+                sale_data,
+                session=session
+            )
+
+            sale_id = str(result.inserted_id)
 
         return {
             "success": True,

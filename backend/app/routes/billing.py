@@ -1,29 +1,25 @@
-import os
 import logging
-from fastapi import APIRouter, HTTPException, Depends, Request
-from fastapi.responses import StreamingResponse, Response
+import os
+from datetime import UTC, datetime
+from typing import Annotated
+
 from bson import ObjectId
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import Response, StreamingResponse
 from twilio.request_validator import RequestValidator
-from datetime import datetime, timezone
-from app.services.billing_service import (
-    generate_bill,
-    format_bill
-)
-
-from app.services.invoice_pdf_service import (
-    generate_invoice_pdf
-)
-
-from app.services.invoice_delivery_service import (
-    send_invoice_whatsapp,
-    get_invoice_token
-)
 
 from app.config.database import db
 from app.schemas.billing import BillCreate
+from app.services.billing_service import format_bill, generate_bill
+from app.services.invoice_delivery_service import (
+    get_invoice_token,
+    send_invoice_whatsapp,
+)
+from app.services.invoice_pdf_service import generate_invoice_pdf
 from app.utils.dependencies import get_current_user
 
-
+logger = logging.getLogger(__name__)
+CurrentUser = Annotated[dict, Depends(get_current_user)]
 router = APIRouter(
     prefix="/billing",
     tags=["Billing"]
@@ -34,14 +30,12 @@ bills_collection = db["bills"]
 delivery_collection = db["invoice_deliveries"]
 
 
-# ==========================================
 # CREATE BILL
-# ==========================================
 
 @router.post("/")
 def create_bill(
     bill: BillCreate,
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser
 ):
     return generate_bill(
         user_id=current_user["_id"],
@@ -49,13 +43,11 @@ def create_bill(
     )
 
 
-# ==========================================
 # GET ALL BILLS
-# ==========================================
 
 @router.get("/")
 def get_bills(
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser
 ):
 
     bills = bills_collection.find(
@@ -68,14 +60,12 @@ def get_bills(
     ]
 
 
-# ==========================================
 # GET SINGLE BILL
-# ==========================================
 
 @router.get("/{bill_id}")
 def get_bill(
     bill_id: str,
-    current_user: dict = Depends(get_current_user)
+   current_user: CurrentUser
 ):
 
     if not ObjectId.is_valid(bill_id):
@@ -98,14 +88,12 @@ def get_bill(
     return format_bill(bill)
 
 
-# ==========================================
 # DOWNLOAD PDF INVOICE
-# ==========================================
 
 @router.get("/{bill_id}/pdf")
 def download_invoice(
     bill_id: str,
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser
 ):
 
     if not ObjectId.is_valid(bill_id):
@@ -140,14 +128,12 @@ def download_invoice(
     )
 
 
-# ==========================================
 # SEND INVOICE THROUGH WHATSAPP
-# ==========================================
 
 @router.post("/{bill_id}/send-whatsapp")
 def send_invoice(
     bill_id: str,
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser
 ):
 
     if not ObjectId.is_valid(bill_id):
@@ -184,7 +170,7 @@ def send_invoice(
         )
 
     except Exception as error:
-        logging.exception("WhatsApp Invoice Delivery Error")
+        logger.exception("WhatsApp Invoice Delivery Error")
 
         raise HTTPException(
             status_code=500,
@@ -192,9 +178,7 @@ def send_invoice(
         )
 
 
-# ==========================================
 # PUBLIC SECURE INVOICE PDF
-# ==========================================
 
 @router.get("/public-invoice/{token}")
 def get_public_invoice(token: str):
@@ -237,9 +221,7 @@ def get_public_invoice(token: str):
     )
 
 
-# ==========================================
 # TWILIO WHATSAPP DELIVERY STATUS CALLBACK
-# ==========================================
 
 @router.post("/whatsapp-status")
 async def whatsapp_status(request: Request):
@@ -287,7 +269,7 @@ async def whatsapp_status(request: Request):
     if not message_sid:
         return Response(status_code=204)
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     update_data = {
         "status": message_status,
@@ -317,22 +299,20 @@ async def whatsapp_status(request: Request):
         upsert=True
     )
 
-    logging.info(
-        "WhatsApp delivery updated: %s -> %s",
-        message_sid,
-        message_status
-    )
+    logger.info(
+    "WhatsApp delivery updated: %s -> %s",
+    message_sid,
+    message_status
+)
 
     return Response(status_code=204)
 
-# ==========================================
 # GET WHATSAPP DELIVERY HISTORY
-# ==========================================
 
 @router.get("/{bill_id}/deliveries")
 def get_invoice_deliveries(
     bill_id: str,
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser
 ):
 
     if not ObjectId.is_valid(bill_id):

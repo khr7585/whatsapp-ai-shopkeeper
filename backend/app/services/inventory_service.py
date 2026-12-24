@@ -1,6 +1,5 @@
 from app.config.database import db
 
-
 products_collection = db["products"]
 
 

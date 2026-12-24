@@ -1,15 +1,13 @@
+import logging
 import os
 import secrets
-import logging
-import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from bson import ObjectId
 from pymongo import ASCENDING
 from twilio.rest import Client
 
 from app.config.database import db
-
 
 # ==========================================
 # CONFIGURATION
@@ -132,7 +130,7 @@ def generate_invoice_token(
 
     token = secrets.token_urlsafe(32)
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     expires_at = now + timedelta(
         minutes=TOKEN_EXPIRY_MINUTES
@@ -166,7 +164,7 @@ def get_invoice_token(token):
         "token": token,
 
         "expires_at": {
-            "$gt": datetime.now(timezone.utc)
+            "$gt": datetime.now(UTC)
         }
 
     })
@@ -233,7 +231,7 @@ def send_invoice_whatsapp(
 
     to_number = f"whatsapp:{customer_phone}"
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     try:
 

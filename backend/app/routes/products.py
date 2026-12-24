@@ -1,15 +1,12 @@
-from fastapi import APIRouter, HTTPException, Depends
+from datetime import UTC, datetime
+from typing import Annotated
+
 from bson import ObjectId
-from datetime import datetime, timezone
+from fastapi import APIRouter, Depends, HTTPException
 
 from app.config.database import db
-from app.schemas.product import (
-    ProductCreate,
-    ProductUpdate,
-    ProductResponse
-)
+from app.schemas.product import ProductCreate, ProductResponse, ProductUpdate
 from app.utils.dependencies import get_current_user
-
 
 router = APIRouter(
     prefix="/products",
@@ -18,18 +15,20 @@ router = APIRouter(
 
 products_collection = db["products"]
 
+CurrentUser = Annotated[dict, Depends(get_current_user)]
+
 
 # ADD PRODUCT
 @router.post("/", response_model=ProductResponse)
 def add_product(
     product: ProductCreate,
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser
 ):
 
     product_data = product.model_dump()
 
     product_data["user_id"] = current_user["_id"]
-    product_data["created_at"] = datetime.now(timezone.utc)
+    product_data["created_at"] = datetime.now(UTC)
 
     result = products_collection.insert_one(product_data)
 
@@ -42,7 +41,7 @@ def add_product(
 # GET ALL PRODUCTS
 @router.get("/")
 def get_products(
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser
 ):
 
     products = products_collection.find(
@@ -67,7 +66,7 @@ def get_products(
 # GET LOW STOCK PRODUCTS
 @router.get("/low-stock")
 def get_low_stock_products(
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser
 ):
 
     products = products_collection.find({
@@ -96,7 +95,7 @@ def get_low_stock_products(
 @router.get("/{product_id}", response_model=ProductResponse)
 def get_product(
     product_id: str,
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser
 ):
 
     if not ObjectId.is_valid(product_id):
@@ -127,13 +126,13 @@ def get_product(
 
 
 # UPDATE PRODUCT
+# UPDATE PRODUCT
 @router.put("/{product_id}", response_model=ProductResponse)
 def update_product(
     product_id: str,
     product: ProductUpdate,
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser
 ):
-
     if not ObjectId.is_valid(product_id):
         raise HTTPException(
             status_code=400,
@@ -172,6 +171,12 @@ def update_product(
         "user_id": current_user["_id"]
     })
 
+    if not updated_product:
+        raise HTTPException(
+            status_code=404,
+            detail="Updated product not found"
+        )
+
     return {
         "id": str(updated_product["_id"]),
         "product_name": updated_product["product_name"],
@@ -181,12 +186,11 @@ def update_product(
         "low_stock_limit": updated_product["low_stock_limit"]
     }
 
-
 # DELETE PRODUCT
 @router.delete("/{product_id}")
 def delete_product(
     product_id: str,
-    current_user: dict = Depends(get_current_user)
+    current_user: CurrentUser
 ):
 
     if not ObjectId.is_valid(product_id):

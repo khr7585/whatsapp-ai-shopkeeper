@@ -4,7 +4,6 @@ from dotenv import load_dotenv
 from openai import AsyncOpenAI
 from pydantic import BaseModel
 
-
 # ==========================================
 # LOAD ENVIRONMENT VARIABLES
 # ==========================================

@@ -2,12 +2,11 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config.database import check_database_connection
+from app.routes import reports, settings
 from app.routes.auth import router as auth_router
+from app.routes.billing import router as billing_router
 from app.routes.products import router as products_router
 from app.routes.sales import router as sales_router
-from app.routes.billing import router as billing_router
-from app.routes import reports
-from app.routes import settings
 from app.routes.whatsapp import router as whatsapp_router
 
 app = FastAPI(

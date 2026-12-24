@@ -1,15 +1,11 @@
-from app.config.database import db, client
+from datetime import UTC, datetime
 
 from bson import ObjectId
-
-from datetime import datetime, timezone
-
+from fastapi import HTTPException
 from pymongo import ReturnDocument
 
-from fastapi import HTTPException
-
+from app.config.database import client, db
 from app.schemas.billing import BillCreate
-
 
 products_collection = db["products"]
 bills_collection = db["bills"]
@@ -221,227 +217,225 @@ def generate_bill(user_id, bill: BillCreate):
 
     try:
 
-        with client.start_session() as session:
+        with client.start_session() as session, session.start_transaction():
 
-            with session.start_transaction():
+            bill_items = []
 
-                bill_items = []
+            subtotal = 0
 
-                subtotal = 0
+            # --------------------------------------
+            # Validate products and calculate prices
+            # --------------------------------------
 
-                # --------------------------------------
-                # Validate products and calculate prices
-                # --------------------------------------
+            for item, product_id in zip(
+                bill.items,
+                product_ids
+            ):
 
-                for item, product_id in zip(
-                    bill.items,
-                    product_ids
-                ):
+                product = products_collection.find_one(
+                    {
+                        "_id": product_id,
+                        "user_id": user_id
+                    },
+                    session=session
+                )
 
-                    product = products_collection.find_one(
-                        {
-                            "_id": product_id,
-                            "user_id": user_id
-                        },
-                        session=session
+                if not product:
+
+                    raise HTTPException(
+                        status_code=404,
+                        detail="One or more products were not found."
                     )
 
-                    if not product:
-
-                        raise HTTPException(
-                            status_code=404,
-                            detail="One or more products were not found."
-                        )
-
-                    if product["stock"] < item.quantity:
-
-                        raise HTTPException(
-                            status_code=400,
-                            detail=(
-                                f"Insufficient stock for "
-                                f"{product['product_name']}."
-                            )
-                        )
-
-                    unit_price = float(product["price"])
-
-                    item_total = round(
-                        unit_price * item.quantity,
-                        2
-                    )
-
-                    bill_items.append({
-
-                        "product_id": str(product_id),
-
-                        "product_name": product["product_name"],
-
-                        "quantity": item.quantity,
-
-                        "unit_price": unit_price,
-
-                        "total_price": item_total
-
-                    })
-
-                    subtotal += item_total
-
-                subtotal = round(subtotal, 2)
-
-                # --------------------------------------
-                # Validate discount
-                # --------------------------------------
-
-                if bill.discount > subtotal:
+                if product["stock"] < item.quantity:
 
                     raise HTTPException(
                         status_code=400,
-                        detail="Discount cannot exceed subtotal."
+                        detail=(
+                            f"Insufficient stock for "
+                            f"{product['product_name']}."
+                        )
                     )
 
-                discount = round(bill.discount, 2)
+                unit_price = float(product["price"])
 
-                total_amount = round(
-                    subtotal - discount,
+                item_total = round(
+                    unit_price * item.quantity,
                     2
                 )
 
-                created_at = datetime.now(timezone.utc)
+                bill_items.append({
 
-                # --------------------------------------
-                # Reduce inventory safely
-                # --------------------------------------
+                    "product_id": str(product_id),
 
-                for item, product_id, bill_item in zip(
-                    bill.items,
-                    product_ids,
-                    bill_items
-                ):
+                    "product_name": product["product_name"],
 
-                    updated_product = products_collection.find_one_and_update(
+                    "quantity": item.quantity,
 
-                        {
-                            "_id": product_id,
-                            "user_id": user_id,
-                            "stock": {"$gte": item.quantity}
-                        },
+                    "unit_price": unit_price,
 
-                        {
-                            "$inc": {
-                                "stock": -item.quantity
-                            }
-                        },
+                    "total_price": item_total
 
-                        return_document=ReturnDocument.AFTER,
+                })
 
-                        session=session
+                subtotal += item_total
 
-                    )
+            subtotal = round(subtotal, 2)
 
-                    if not updated_product:
+            # --------------------------------------
+            # Validate discount
+            # --------------------------------------
 
-                        raise HTTPException(
-                            status_code=400,
-                            detail=(
-                                f"Insufficient stock for "
-                                f"{bill_item['product_name']}."
-                            )
-                        )
+            if bill.discount > subtotal:
 
-                # --------------------------------------
-                # Insert bill
-                # --------------------------------------
-
-                bill_data = {
-
-                    "user_id": user_id,
-
-                    "bill_number": "",
-
-                    "customer_name": bill.customer_name,
-
-                    "customer_phone": bill.customer_phone,
-
-                    "items": bill_items,
-
-                    "subtotal": subtotal,
-
-                    "discount": discount,
-
-                    "total_amount": total_amount,
-
-                    "created_at": created_at
-
-                }
-
-                result = bills_collection.insert_one(
-                    bill_data,
-                    session=session
+                raise HTTPException(
+                    status_code=400,
+                    detail="Discount cannot exceed subtotal."
                 )
 
-                bill_number = (
-                    f"INV-{created_at.strftime('%Y%m%d')}-"
-                    f"{str(result.inserted_id)[-6:].upper()}"
-                )
+            discount = round(bill.discount, 2)
 
-                bills_collection.update_one(
+            total_amount = round(
+                subtotal - discount,
+                2
+            )
+
+            created_at = datetime.now(UTC)
+
+            # --------------------------------------
+            # Reduce inventory safely
+            # --------------------------------------
+
+            for item, product_id, bill_item in zip(
+                bill.items,
+                product_ids,
+                bill_items
+            ):
+
+                updated_product = products_collection.find_one_and_update(
 
                     {
-                        "_id": result.inserted_id
+                        "_id": product_id,
+                        "user_id": user_id,
+                        "stock": {"$gte": item.quantity}
                     },
 
                     {
-                        "$set": {
-                            "bill_number": bill_number
+                        "$inc": {
+                            "stock": -item.quantity
                         }
                     },
 
+                    return_document=ReturnDocument.AFTER,
+
                     session=session
 
                 )
 
-                # --------------------------------------
-                # Insert sales records
-                # --------------------------------------
+                if not updated_product:
 
-                sales_documents = []
+                    raise HTTPException(
+                        status_code=400,
+                        detail=(
+                            f"Insufficient stock for "
+                            f"{bill_item['product_name']}."
+                        )
+                    )
 
-                for item, product_id, bill_item in zip(
-                    bill.items,
-                    product_ids,
-                    bill_items
-                ):
+            # --------------------------------------
+            # Insert bill
+            # --------------------------------------
 
-                    sales_documents.append({
+            bill_data = {
 
-                        "user_id": user_id,
+                "user_id": user_id,
 
-                        "product_id": product_id,
+                "bill_number": "",
 
-                        "product_name": bill_item["product_name"],
+                "customer_name": bill.customer_name,
 
-                        "quantity": item.quantity,
+                "customer_phone": bill.customer_phone,
 
-                        "unit_price": bill_item["unit_price"],
+                "items": bill_items,
 
-                        "total_amount": bill_item["total_price"],
+                "subtotal": subtotal,
 
-                        "payment_status": "paid",
+                "discount": discount,
 
-                        "bill_number": bill_number,
+                "total_amount": total_amount,
 
-                        "created_at": created_at
+                "created_at": created_at
 
-                    })
+            }
 
-                sales_collection.insert_many(
-                    sales_documents,
-                    session=session
-                )
+            result = bills_collection.insert_one(
+                bill_data,
+                session=session
+            )
 
-                bill_data["_id"] = result.inserted_id
+            bill_number = (
+                f"INV-{created_at.strftime('%Y%m%d')}-"
+                f"{str(result.inserted_id)[-6:].upper()}"
+            )
 
-                bill_data["bill_number"] = bill_number
+            bills_collection.update_one(
+
+                {
+                    "_id": result.inserted_id
+                },
+
+                {
+                    "$set": {
+                        "bill_number": bill_number
+                    }
+                },
+
+                session=session
+
+            )
+
+            # --------------------------------------
+            # Insert sales records
+            # --------------------------------------
+
+            sales_documents = []
+
+            for item, product_id, bill_item in zip(
+                bill.items,
+                product_ids,
+                bill_items
+            ):
+
+                sales_documents.append({
+
+                    "user_id": user_id,
+
+                    "product_id": product_id,
+
+                    "product_name": bill_item["product_name"],
+
+                    "quantity": item.quantity,
+
+                    "unit_price": bill_item["unit_price"],
+
+                    "total_amount": bill_item["total_price"],
+
+                    "payment_status": "paid",
+
+                    "bill_number": bill_number,
+
+                    "created_at": created_at
+
+                })
+
+            sales_collection.insert_many(
+                sales_documents,
+                session=session
+            )
+
+            bill_data["_id"] = result.inserted_id
+
+            bill_data["bill_number"] = bill_number
 
         return {
 

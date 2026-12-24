@@ -1,8 +1,7 @@
-from datetime import datetime, time, timezone
+from datetime import UTC, datetime, time
 from zoneinfo import ZoneInfo
 
 from app.config.database import db
-
 
 sales_collection = db["sales"]
 
@@ -52,8 +51,8 @@ def get_date_range(period):
         raise ValueError("Invalid report period")
 
     return (
-        start_date.astimezone(timezone.utc),
-        end_date.astimezone(timezone.utc)
+        start_date.astimezone(UTC),
+        end_date.astimezone(UTC)
     )
 
 

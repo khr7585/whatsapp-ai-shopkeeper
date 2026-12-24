@@ -1,6 +1,7 @@
-from fastapi import APIRouter, Depends, Query, HTTPException
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.config.database import db
 from app.utils.dependencies import get_current_user
@@ -32,13 +33,13 @@ def get_date_range(start_date, end_date):
         start_date,
         time.min,
         tzinfo=IST
-    ).astimezone(timezone.utc)
+    ).astimezone(UTC)
 
     end_datetime = datetime.combine(
         end_date + timedelta(days=1),
         time.min,
         tzinfo=IST
-    ).astimezone(timezone.utc)
+    ).astimezone(UTC)
 
     return start_datetime, end_datetime
 

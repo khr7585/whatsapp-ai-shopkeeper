@@ -1,6 +1,5 @@
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List, Optional
-from bson import ObjectId
+
+from pydantic import BaseModel, Field
 
 
 class BillItem(BaseModel):
@@ -9,10 +8,10 @@ class BillItem(BaseModel):
 
 
 class BillCreate(BaseModel):
-    customer_name: Optional[str] = None
-    customer_phone: Optional[str] = None
+    customer_name: str | None = None
+    customer_phone: str | None = None
 
-    items: List[BillItem] = Field(min_length=1)
+    items: list[BillItem] = Field(min_length=1)
 
     discount: float = Field(default=0, ge=0)
 
@@ -29,10 +28,10 @@ class BillResponse(BaseModel):
     id: str
     bill_number: str
 
-    customer_name: Optional[str] = None
-    customer_phone: Optional[str] = None
+    customer_name: str | None = None
+    customer_phone: str | None = None
 
-    items: List[BillItemResponse]
+    items: list[BillItemResponse]
 
     subtotal: float
     discount: float

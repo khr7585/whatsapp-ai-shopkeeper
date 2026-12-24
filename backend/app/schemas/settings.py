@@ -1,13 +1,14 @@
+from typing import Literal
+
 from pydantic import BaseModel, EmailStr, Field
-from typing import Optional, Literal
 
 
 class ProfileUpdate(BaseModel):
-    name: Optional[str] = Field(default=None, min_length=2)
-    email: Optional[EmailStr] = None
-    shop_name: Optional[str] = None
-    phone: Optional[str] = None
-    address: Optional[str] = None
+    name: str | None = Field(default=None, min_length=2)
+    email: EmailStr | None = None
+    shop_name: str | None = None
+    phone: str | None = None
+    address: str | None = None
 
 
 class NotificationPreferences(BaseModel):
@@ -17,11 +18,9 @@ class NotificationPreferences(BaseModel):
 
 
 class PreferencesUpdate(BaseModel):
-    language: Optional[
-        Literal["English", "Telugu", "Hindi"]
-    ] = None
+    language: Literal["English", "Telugu", "Hindi"] | None = None
 
-    notifications: Optional[NotificationPreferences] = None
+    notifications: NotificationPreferences | None = None
 
 
 class PasswordUpdate(BaseModel):

@@ -1,13 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException
+
 from app.config.database import db
+from app.schemas.settings import PasswordUpdate, PreferencesUpdate, ProfileUpdate
 from app.utils.dependencies import get_current_user
 from app.utils.security import hash_password, verify_password
-
-from app.schemas.settings import (
-    ProfileUpdate,
-    PreferencesUpdate,
-    PasswordUpdate
-)
 
 router = APIRouter(
     prefix="/settings",
@@ -78,8 +74,13 @@ def update_profile(
     )
 
     updated_user = users_collection.find_one({
-        "_id": current_user["_id"]
-    })
+    "_id": current_user["_id"]
+})
+    if not updated_user:
+        raise HTTPException(
+        status_code=404,
+        detail="User not found"
+    )
 
     return {
         "message": "Profile updated successfully",

@@ -1,42 +1,27 @@
+import logging
 import os
-
-from fastapi import APIRouter, Request, HTTPException
-from fastapi.responses import Response
-
-from twilio.twiml.messaging_response import MessagingResponse
-from twilio.request_validator import RequestValidator
+from typing import Any, cast
 
 from dotenv import load_dotenv
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import Response
+from twilio.request_validator import RequestValidator
+from twilio.twiml.messaging_response import MessagingResponse
 
 from app.config.database import db
-
-from app.services.message_processor import process_message
-from app.services.ai_message_service import (
-    analyze_message,
-    translate_reply
-)
-
-from app.services.sale_service import record_whatsapp_sale
-
+from app.schemas.billing import BillCreate
+from app.services.ai_message_service import analyze_message, translate_reply
+from app.services.billing_service import generate_bill, resolve_billing_items
 from app.services.inventory_service import (
     check_product_stock,
     get_all_products,
-    get_low_stock_products
+    get_low_stock_products,
 )
+from app.services.message_processor import process_message
+from app.services.report_service import generate_sales_summary, get_top_selling_product
+from app.services.sale_service import record_whatsapp_sale
 
-from app.services.report_service import (
-    generate_sales_summary,
-    get_top_selling_product
-)
-
-from app.services.billing_service import (
-    resolve_billing_items,
-    generate_bill
-)
-
-from app.schemas.billing import BillCreate
-
-
+logger = logging.getLogger(__name__)
 load_dotenv()
 
 router = APIRouter(
@@ -99,10 +84,10 @@ async def whatsapp_webhook(request: Request):
 
         form_data = await request.form()
 
-        sender = form_data.get("From", "")
-        message = form_data.get("Body", "").strip()
+        sender = str(form_data.get("From", ""))
+        message = str(form_data.get("Body", "")).strip()
 
-        num_media = int(form_data.get("NumMedia", "0"))
+        num_media = int(str(form_data.get("NumMedia", "0")))
 
         print("\n========== INCOMING WHATSAPP MESSAGE ==========")
         print("Sender:", sender)
@@ -215,34 +200,22 @@ async def whatsapp_webhook(request: Request):
                         translated_reply
                     )
 
-                except Exception as e:
+                except Exception:  
+                    logger.exception("Unclear Message Translation Error")
+                    return create_twilio_response(unclear_reply)
 
-                    print(
-                        "Unclear Message Translation Error:",
-                        str(e)
-                    )
-
-                    return create_twilio_response(
-                        unclear_reply
-                    )
-
-        except Exception as e:
-
-            print("\n========== AI FALLBACK ACTIVATED ==========")
-            print("AI Message Analysis Error:", str(e))
+        except Exception: 
+            logger.exception("AI Message Analysis Error")
             print("Switching to rule-based processing.")
             print("Using original message:", message)
-            print("===========================================\n")
-
             language = "en"
             normalized_message = message
             ai_available = False
-
         # ==========================================
         # DETECT MESSAGE INTENT
         # ==========================================
 
-        result = process_message(normalized_message)
+        result = cast(dict[str, Any], process_message(normalized_message))
 
         intent = result["intent"]
 
@@ -280,9 +253,7 @@ async def whatsapp_webhook(request: Request):
                 print(sale_result["message"])
                 print("=================================\n")
 
-        # ==========================================
         # GENERATE BILL
-        # ==========================================
 
         elif intent == "generate_bill":
 
@@ -306,18 +277,18 @@ async def whatsapp_webhook(request: Request):
 
                 else:
 
-                    bill_data = BillCreate(
-                        customer_name=billing_data["customer_name"],
-                        customer_phone=billing_data["customer_phone"],
-                        items=[
+                    bill_data = BillCreate.model_validate({
+                        "customer_name": billing_data["customer_name"],
+                        "customer_phone": billing_data["customer_phone"],
+                        "items": [
                             {
                                 "product_id": item["product_id"],
                                 "quantity": item["quantity"]
                             }
                             for item in resolved["items"]
                         ],
-                        discount=billing_data["discount"]
-                    )
+                        "discount": billing_data["discount"]
+                    })
 
                     billing_result = generate_bill(
                         user_id=user_id,
@@ -332,9 +303,7 @@ async def whatsapp_webhook(request: Request):
                     print(billing_result)
                     print("==========================================\n")
 
-        # ==========================================
         # CHECK INVENTORY
-        # ==========================================
 
         elif intent == "check_inventory":
 
@@ -360,9 +329,7 @@ async def whatsapp_webhook(request: Request):
                 print(inventory_result["message"])
                 print("======================================\n")
 
-        # ==========================================
         # LIST PRODUCTS
-        # ==========================================
 
         elif intent == "list_products":
 
@@ -374,9 +341,7 @@ async def whatsapp_webhook(request: Request):
             print(inventory_result["message"])
             print("==================================\n")
 
-        # ==========================================
         # LOW STOCK
-        # ==========================================
 
         elif intent == "low_stock":
 
@@ -388,9 +353,7 @@ async def whatsapp_webhook(request: Request):
             print(inventory_result["message"])
             print("========================================\n")
 
-        # ==========================================
         # TODAY'S SALES
-        # ==========================================
 
         elif intent == "today_sales":
 
@@ -405,9 +368,7 @@ async def whatsapp_webhook(request: Request):
             print(report_result["message"])
             print("==========================================\n")
 
-        # ==========================================
         # MONTHLY SALES
-        # ==========================================
 
         elif intent == "monthly_sales":
 
@@ -422,9 +383,7 @@ async def whatsapp_webhook(request: Request):
             print(report_result["message"])
             print("==========================================\n")
 
-        # ==========================================
         # TOP SELLING PRODUCT
-        # ==========================================
 
         elif intent == "top_selling_product":
 
@@ -436,18 +395,14 @@ async def whatsapp_webhook(request: Request):
             print(report_result["message"])
             print("=========================================\n")
 
-        # ==========================================
         # OTHER INTENTS
-        # ==========================================
 
         else:
 
             print("\nGenerated Response:")
             print(reply_message)
 
-        # ==========================================
         # TRANSLATE FINAL RESPONSE
-        # ==========================================
 
         if ai_available and language != "en":
 
@@ -458,13 +413,10 @@ async def whatsapp_webhook(request: Request):
                     language
                 )
 
-            except Exception as e:
+            except Exception:  
+                logger.exception("Reply Translation Error")
 
-                print("Reply Translation Error:", str(e))
-
-        # ==========================================
         # SEND WHATSAPP REPLY
-        # ==========================================
 
         print("\n========== SENDING WHATSAPP REPLY ==========")
         print("Response Language:", language)
@@ -475,12 +427,10 @@ async def whatsapp_webhook(request: Request):
 
     except HTTPException:
         raise
+    except Exception:
+        logger.exception("WhatsApp Webhook Error")
 
-    except Exception as e:
-
-        print("WhatsApp Webhook Error:", str(e))
-
-        raise HTTPException(
-            status_code=500,
-            detail="Failed to process WhatsApp message"
-        )
+    raise HTTPException(
+        status_code=500,
+        detail="Failed to process WhatsApp message"
+    )

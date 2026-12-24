@@ -1,5 +1,5 @@
-from pydantic import BaseModel, Field, ConfigDict, field_validator
-from typing import Optional
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class ProductCreate(BaseModel):
@@ -21,11 +21,11 @@ class ProductCreate(BaseModel):
 
 
 class ProductUpdate(BaseModel):
-    product_name: Optional[str] = Field(default=None, min_length=2, max_length=100)
-    category: Optional[str] = Field(default=None, min_length=2, max_length=50)
-    price: Optional[float] = Field(default=None, gt=0)
-    stock: Optional[int] = Field(default=None, ge=0)
-    low_stock_limit: Optional[int] = Field(default=None, ge=0)
+    product_name: str | None = Field(default=None, min_length=2, max_length=100)
+    category: str | None = Field(default=None, min_length=2, max_length=50)
+    price: float | None = Field(default=None, gt=0)
+    stock: int | None = Field(default=None, ge=0)
+    low_stock_limit: int | None = Field(default=None, ge=0)
 
     @field_validator("product_name", "category")
     @classmethod
