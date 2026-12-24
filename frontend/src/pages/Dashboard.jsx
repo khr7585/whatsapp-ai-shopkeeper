@@ -67,49 +67,46 @@ function Dashboard() {
     0,
   );
   const salesChartData = (() => {
-  const days = [];
+    const days = [];
 
-  for (let i = 6; i >= 0; i--) {
-    const date = new Date();
-    date.setHours(0, 0, 0, 0);
-    date.setDate(date.getDate() - i);
+    for (let i = 6; i >= 0; i--) {
+      const date = new Date();
+      date.setHours(0, 0, 0, 0);
+      date.setDate(date.getDate() - i);
 
-    const dateKey = [
-      date.getFullYear(),
-      String(date.getMonth() + 1).padStart(2, "0"),
-      String(date.getDate()).padStart(2, "0")
-    ].join("-");
+      const dateKey = [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, "0"),
+        String(date.getDate()).padStart(2, "0"),
+      ].join("-");
 
-    const revenue = sales
-      .filter((sale) => {
-        if (!sale.created_at) return false;
+      const revenue = sales
+        .filter((sale) => {
+          if (!sale.created_at) return false;
 
-        const saleDate = new Date(sale.created_at);
+          const saleDate = new Date(sale.created_at);
 
-        const saleKey = [
-          saleDate.getFullYear(),
-          String(saleDate.getMonth() + 1).padStart(2, "0"),
-          String(saleDate.getDate()).padStart(2, "0")
-        ].join("-");
+          const saleKey = [
+            saleDate.getFullYear(),
+            String(saleDate.getMonth() + 1).padStart(2, "0"),
+            String(saleDate.getDate()).padStart(2, "0"),
+          ].join("-");
 
-        return saleKey === dateKey;
-      })
-      .reduce(
-        (total, sale) => total + Number(sale.total_amount || 0),
-        0
-      );
+          return saleKey === dateKey;
+        })
+        .reduce((total, sale) => total + Number(sale.total_amount || 0), 0);
 
-    days.push({
-      date: date.toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short"
-      }),
-      revenue
-    });
-  }
+      days.push({
+        date: date.toLocaleDateString("en-IN", {
+          day: "2-digit",
+          month: "short",
+        }),
+        revenue,
+      });
+    }
 
-  return days;
-})();
+    return days;
+  })();
 
   const cards = [
     {
@@ -173,40 +170,34 @@ function Dashboard() {
         })}
       </div>
       <section className="sales-chart-panel">
-  <div className="chart-heading">
-    <div>
-      <h2>Sales Overview</h2>
-      <p>Revenue generated during the last 7 days</p>
-    </div>
-  </div>
+        <div className="chart-heading">
+          <div>
+            <h2>Sales Overview</h2>
+            <p>Revenue generated during the last 7 days</p>
+          </div>
+        </div>
 
-  <div className="sales-chart">
-    <ResponsiveContainer width="100%" height={300}>
-      <BarChart data={salesChartData}>
-        <CartesianGrid strokeDasharray="3 3" vertical={false} />
+        <div className="sales-chart">
+          <ResponsiveContainer width="100%" height={300}>
+            <BarChart data={salesChartData}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} />
 
-        <XAxis dataKey="date" />
+              <XAxis dataKey="date" />
 
-        <YAxis
-          tickFormatter={(value) => `₹${value}`}
-        />
+              <YAxis tickFormatter={(value) => `₹${value}`} />
 
-        <Tooltip
-          formatter={(value) => [
-            `₹${Number(value).toFixed(2)}`,
-            "Revenue"
-          ]}
-        />
+              <Tooltip
+                formatter={(value) => [
+                  `₹${Number(value).toFixed(2)}`,
+                  "Revenue",
+                ]}
+              />
 
-        <Bar
-          dataKey="revenue"
-          fill="#16a34a"
-          radius={[6, 6, 0, 0]}
-        />
-      </BarChart>
-    </ResponsiveContainer>
-  </div>
-</section>
+              <Bar dataKey="revenue" fill="#16a34a" radius={[6, 6, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </section>
 
       <div className="dashboard-sections">
         <section className="dashboard-panel">

@@ -34,8 +34,6 @@ function DashboardLayout({ children }) {
   );
 }
 
-// function AppRoutes() {
-//   const { token } = useAuth();
 function AppRoutes() {
   const { token, authLoading } = useAuth();
 

@@ -681,7 +681,6 @@
     margin-top: 60px;
   }
 }
-/* BILLING HISTORY */
 
 .billing-history {
   margin-top: 25px;
@@ -782,8 +781,6 @@
   border-radius: 6px;
   cursor: pointer;
 }
-
-/* HISTORY MODAL */
 
 .billing-modal-overlay {
   position: fixed;

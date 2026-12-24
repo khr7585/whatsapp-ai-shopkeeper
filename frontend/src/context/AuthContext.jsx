@@ -1,67 +1,4 @@
-// import { createContext, useContext, useState } from "react";
-// import API from "../services/api";
-
-// const AuthContext = createContext(null);
-
-// export const AuthProvider = ({ children }) => {
-//   const [token, setToken] = useState(() =>
-//     localStorage.getItem("access_token"),
-//   );
-
-//   const login = async (email, password) => {
-//     const response = await API.post("/auth/login", {
-//       email,
-//       password,
-//     });
-
-//     const accessToken = response.data.access_token;
-
-//     if (!accessToken) {
-//       throw new Error("Authentication token not received");
-//     }
-
-//     localStorage.setItem("access_token", accessToken);
-
-//     setToken(accessToken);
-
-//     return response.data;
-//   };
-
-//   const logout = () => {
-//     localStorage.removeItem("access_token");
-//     setToken(null);
-//   };
-
-//   return (
-//     <AuthContext.Provider
-//       value={{
-//         token,
-//         login,
-//         logout,
-//         isAuthenticated: Boolean(token),
-//       }}
-//     >
-//       {children}
-//     </AuthContext.Provider>
-//   );
-// };
-
-// export const useAuth = () => {
-//   const context = useContext(AuthContext);
-
-//   if (!context) {
-//     throw new Error("useAuth must be used inside AuthProvider");
-//   }
-
-//   return context;
-// };
-
-import {
-  createContext,
-  useContext,
-  useState,
-  useEffect,
-} from "react";
+import { createContext, useContext, useState, useEffect } from "react";
 
 import API from "../services/api";
 
@@ -69,7 +6,7 @@ const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(() =>
-    localStorage.getItem("access_token")
+    localStorage.getItem("access_token"),
   );
 
   const [authLoading, setAuthLoading] = useState(true);
@@ -82,10 +19,7 @@ export const AuthProvider = ({ children }) => {
     const interceptor = API.interceptors.response.use(
       (response) => response,
       (error) => {
-        if (
-          error.response?.status === 401 ||
-          error.response?.status === 403
-        ) {
+        if (error.response?.status === 401 || error.response?.status === 403) {
           localStorage.removeItem("access_token");
 
           if (mounted) {
@@ -94,7 +28,7 @@ export const AuthProvider = ({ children }) => {
         }
 
         return Promise.reject(error);
-      }
+      },
     );
 
     const validateSession = async () => {
@@ -116,10 +50,7 @@ export const AuthProvider = ({ children }) => {
           setToken(savedToken);
         }
       } catch (error) {
-        if (
-          error.response?.status === 401 ||
-          error.response?.status === 403
-        ) {
+        if (error.response?.status === 401 || error.response?.status === 403) {
           localStorage.removeItem("access_token");
 
           if (mounted) {
