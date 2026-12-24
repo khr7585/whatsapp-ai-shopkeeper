@@ -9,34 +9,31 @@ from twilio.rest import Client
 
 from app.config.database import db
 
-# ==========================================
+logger = logging.getLogger(__name__)
 # CONFIGURATION
-# ==========================================
 
 TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID")
 TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN")
 TWILIO_WHATSAPP_NUMBER = os.getenv("TWILIO_WHATSAPP_NUMBER")
 PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL")
 TWILIO_CONTENT_SID = os.getenv("TWILIO_CONTENT_SID")
+
 TOKEN_EXPIRY_MINUTES = 15
 
 
-# ==========================================
 # MONGODB COLLECTIONS
-# ==========================================
 
 tokens_collection = db["invoice_tokens"]
 delivery_collection = db["invoice_deliveries"]
 
 
-# ==========================================
 # CREATE TTL INDEX
-# ==========================================
 
 tokens_collection.create_index(
     [("expires_at", ASCENDING)],
     expireAfterSeconds=0
 )
+
 delivery_collection.create_index(
     [("twilio_message_sid", ASCENDING)],
     unique=True,
@@ -51,9 +48,8 @@ delivery_collection.create_index(
     ]
 )
 
-# ==========================================
+
 # TWILIO CLIENT
-# ==========================================
 
 def get_twilio_client():
 
@@ -72,9 +68,7 @@ def get_twilio_client():
     )
 
 
-# ==========================================
 # NORMALIZE CUSTOMER PHONE NUMBER
-# ==========================================
 
 def normalize_customer_phone(phone):
 
@@ -85,7 +79,6 @@ def normalize_customer_phone(phone):
 
     phone = str(phone).strip()
 
-    # Remove spaces and common separators.
     phone = (
         phone
         .replace(" ", "")
@@ -94,20 +87,17 @@ def normalize_customer_phone(phone):
         .replace(")", "")
     )
 
-    # Already contains India's country code.
     if phone.startswith("+91"):
 
-        phone = phone
+        number = phone[3:]
 
-    # Starts with 91 but does not contain +.
     elif phone.startswith("91") and len(phone) == 12:
 
-        phone = "+" + phone
+        number = phone[2:]
 
-    # Indian 10-digit mobile number.
-    elif len(phone) == 10 and phone.isdigit():
+    elif len(phone) == 10:
 
-        phone = "+91" + phone
+        number = phone
 
     else:
 
@@ -116,12 +106,16 @@ def normalize_customer_phone(phone):
             "Enter a valid 10-digit Indian number."
         )
 
-    return phone
+    if len(number) != 10 or not number.isdigit():
+
+        raise ValueError(
+            "Invalid customer mobile number."
+        )
+
+    return "+91" + number
 
 
-# ==========================================
 # GENERATE SECURE INVOICE TOKEN
-# ==========================================
 
 def generate_invoice_token(
     bill_id,
@@ -139,13 +133,9 @@ def generate_invoice_token(
     tokens_collection.insert_one({
 
         "token": token,
-
         "bill_id": ObjectId(bill_id),
-
         "user_id": user_id,
-
         "created_at": now,
-
         "expires_at": expires_at
 
     })
@@ -153,9 +143,7 @@ def generate_invoice_token(
     return token
 
 
-# ==========================================
 # GET PUBLIC INVOICE TOKEN
-# ==========================================
 
 def get_invoice_token(token):
 
@@ -172,9 +160,7 @@ def get_invoice_token(token):
     return token_document
 
 
-# ==========================================
 # GENERATE PUBLIC PDF URL
-# ==========================================
 
 def generate_public_invoice_url(token):
 
@@ -191,9 +177,7 @@ def generate_public_invoice_url(token):
     )
 
 
-# ==========================================
 # SEND INVOICE THROUGH WHATSAPP
-# ==========================================
 
 def send_invoice_whatsapp(
     bill,
@@ -206,11 +190,13 @@ def send_invoice_whatsapp(
     )
 
     if not PUBLIC_BASE_URL:
+
         raise ValueError(
             "PUBLIC_BASE_URL is missing."
         )
 
     if not TWILIO_CONTENT_SID:
+
         raise ValueError(
             "TWILIO_CONTENT_SID is not configured."
         )
@@ -224,9 +210,10 @@ def send_invoice_whatsapp(
 
     client = get_twilio_client()
 
-    from_number = TWILIO_WHATSAPP_NUMBER.strip()
+    from_number = (TWILIO_WHATSAPP_NUMBER or "").strip()
 
     if not from_number.startswith("whatsapp:"):
+
         from_number = f"whatsapp:{from_number}"
 
     to_number = f"whatsapp:{customer_phone}"
@@ -257,6 +244,7 @@ def send_invoice_whatsapp(
                     "pdf_url": pdf_url,
                     "updated_at": now
                 },
+
                 "$setOnInsert": {
                     "twilio_message_sid": message.sid,
                     "status": message.status or "queued",
@@ -266,20 +254,29 @@ def send_invoice_whatsapp(
             upsert=True
         )
 
+        delivery = delivery_collection.find_one(
+            {
+                "twilio_message_sid": message.sid
+            },
+            {
+                "status": 1
+            }
+        )
+
         return {
             "success": True,
             "message": "Invoice submitted to Twilio successfully.",
             "message_sid": message.sid,
-            "status": delivery_collection.find_one(
-                {"twilio_message_sid": message.sid},
-                {"status": 1}
-            ).get("status"),
+            "status": (
+                delivery.get("status", "unknown")
+                if delivery else "unknown"
+            ),
             "pdf_url": pdf_url
         }
 
     except Exception:
 
-        logging.exception(
+        logger.exception(
             "Twilio WhatsApp Invoice Sending Failed"
         )
 

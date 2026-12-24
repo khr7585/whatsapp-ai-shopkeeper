@@ -4,9 +4,7 @@ from dotenv import load_dotenv
 from openai import AsyncOpenAI
 from pydantic import BaseModel
 
-# ==========================================
 # LOAD ENVIRONMENT VARIABLES
-# ==========================================
 
 load_dotenv()
 
@@ -18,18 +16,14 @@ OPENAI_MODEL = os.getenv(
 )
 
 
-# ==========================================
 # INITIALIZE OPENAI CLIENT
-# ==========================================
 
 client = AsyncOpenAI(
     api_key=OPENAI_API_KEY
 ) if OPENAI_API_KEY else None
 
 
-# ==========================================
 # STRUCTURED AI RESPONSE
-# ==========================================
 
 class MessageAnalysis(BaseModel):
 
@@ -40,9 +34,7 @@ class MessageAnalysis(BaseModel):
     is_clear: bool
 
 
-# ==========================================
 # ANALYZE INCOMING MESSAGE
-# ==========================================
 
 async def analyze_message(message: str):
 
@@ -142,9 +134,7 @@ I sold 3 kurtas for 1500
     return result.model_dump()
 
 
-# ==========================================
 # TRANSLATE REPLY
-# ==========================================
 
 async def translate_reply(
     message: str,

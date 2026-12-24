@@ -1,3 +1,4 @@
+import logging
 from datetime import UTC, datetime
 
 from bson import ObjectId
@@ -7,23 +8,20 @@ from pymongo import ReturnDocument
 from app.config.database import client, db
 from app.schemas.billing import BillCreate
 
+logger = logging.getLogger(__name__)
 products_collection = db["products"]
 bills_collection = db["bills"]
 sales_collection = db["sales"]
 
 
-# ==========================================
 # 1. NORMALIZE PRODUCT NAME
-# ==========================================
 
 def normalize_product_name(name):
 
     return " ".join(name.lower().strip().split())
 
 
-# ==========================================
 # 2. FIND MATCHING PRODUCT
-# ==========================================
 
 def find_matching_product(user_id, product_name):
 
@@ -71,9 +69,7 @@ def find_matching_product(user_id, product_name):
     }
 
 
-# ==========================================
 # 3. RESOLVE BILLING ITEMS
-# ==========================================
 
 def resolve_billing_items(user_id, requested_items):
 
@@ -154,9 +150,7 @@ def resolve_billing_items(user_id, requested_items):
     }
 
 
-# ==========================================
 # 4. FORMAT BILL
-# ==========================================
 
 def format_bill(bill):
 
@@ -183,17 +177,13 @@ def format_bill(bill):
     }
 
 
-# ==========================================
 # 5. GENERATE BILL
-# ==========================================
 
 def generate_bill(user_id, bill: BillCreate):
 
     product_ids = []
 
-    # --------------------------------------
     # Validate product IDs
-    # --------------------------------------
 
     for item in bill.items:
 
@@ -223,9 +213,7 @@ def generate_bill(user_id, bill: BillCreate):
 
             subtotal = 0
 
-            # --------------------------------------
             # Validate products and calculate prices
-            # --------------------------------------
 
             for item, product_id in zip(
                 bill.items,
@@ -282,9 +270,7 @@ def generate_bill(user_id, bill: BillCreate):
 
             subtotal = round(subtotal, 2)
 
-            # --------------------------------------
             # Validate discount
-            # --------------------------------------
 
             if bill.discount > subtotal:
 
@@ -302,9 +288,7 @@ def generate_bill(user_id, bill: BillCreate):
 
             created_at = datetime.now(UTC)
 
-            # --------------------------------------
             # Reduce inventory safely
-            # --------------------------------------
 
             for item, product_id, bill_item in zip(
                 bill.items,
@@ -342,9 +326,7 @@ def generate_bill(user_id, bill: BillCreate):
                         )
                     )
 
-            # --------------------------------------
             # Insert bill
-            # --------------------------------------
 
             bill_data = {
 
@@ -394,9 +376,7 @@ def generate_bill(user_id, bill: BillCreate):
 
             )
 
-            # --------------------------------------
             # Insert sales records
-            # --------------------------------------
 
             sales_documents = []
 
@@ -446,14 +426,12 @@ def generate_bill(user_id, bill: BillCreate):
         }
 
     except HTTPException:
-
         raise
 
-    except Exception as e:
-
-        print("Billing Service Error:", str(e))
+    except Exception: 
+        logger.exception("Billing Service Error")
 
         raise HTTPException(
             status_code=500,
             detail="Failed to generate bill. Please try again."
-        )
+        ) from None

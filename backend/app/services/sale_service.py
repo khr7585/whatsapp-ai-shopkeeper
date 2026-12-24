@@ -1,8 +1,12 @@
+import logging
 from datetime import UTC, datetime
 
 from pymongo import ReturnDocument
+from pymongo.errors import PyMongoError
 
 from app.config.database import client, db
+
+logger = logging.getLogger(__name__)
 
 products_collection = db["products"]
 sales_collection = db["sales"]
@@ -146,11 +150,10 @@ def record_whatsapp_sale(
             "message": str(e)
         }
 
-    except Exception as e:
+    except PyMongoError:
+        logger.exception("WhatsApp Sale Recording Database Error")
 
-        print("Sale Recording Error:", str(e))
-
-        return {
-            "success": False,
-            "message": "Unable to record sale. Please try again."
-        }
+    return {
+        "success": False,
+        "message": "Unable to record sale. Please try again."
+    }

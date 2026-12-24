@@ -3,8 +3,6 @@ import re
 
 def extract_billing_details(message: str):
 
-    lower_message = message.lower().strip()
-
     # Extract customer name
     customer_match = re.search(
         r"customer\s*:\s*([^\n,]+)",
@@ -615,11 +613,13 @@ def process_message(message: str):
             "response": "Checking product availability."
         }
     # Existing English inventory detection
-    elif any(
+    elif (
+    any(
         word in lower_message
         for word in ["stock", "available", "inventory"]
-    ) or lower_message.startswith("is ") or lower_message.startswith("how many"):
-
+    )
+    or lower_message.startswith(("is ", "how many"))
+):
         product_name = re.sub(
             r"\b(how many|is|are|the|stock|of|available|in stock|"
             r"check|inventory|please|do we have|do i have)\b",

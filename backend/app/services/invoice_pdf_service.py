@@ -15,9 +15,7 @@ from reportlab.platypus import (
     TableStyle,
 )
 
-# ==========================================
 # COLORS
-# ==========================================
 
 PRIMARY = colors.HexColor("#2563eb")
 DARK = colors.HexColor("#0f172a")
@@ -28,9 +26,7 @@ BORDER = colors.HexColor("#e2e8f0")
 SUCCESS = colors.HexColor("#15803d")
 
 
-# ==========================================
 # HELPER FUNCTIONS
-# ==========================================
 
 def format_currency(value):
     return f"Rs. {float(value or 0):,.2f}"
@@ -43,7 +39,7 @@ def safe_text(value, default="N/A"):
     return escape(str(value))
 
 
-def format_invoice_date(value):
+def format_invoice_date(value: datetime | str | None) -> str:
 
     if isinstance(value, datetime):
         invoice_date = value
@@ -51,9 +47,7 @@ def format_invoice_date(value):
     elif isinstance(value, str):
 
         try:
-            invoice_date = datetime.fromisoformat(
-                value.replace("Z", "+00:00")
-            )
+            invoice_date = datetime.fromisoformat(value)
 
         except ValueError:
             return value
@@ -64,9 +58,7 @@ def format_invoice_date(value):
     return invoice_date.strftime("%d %B %Y, %I:%M %p")
 
 
-# ==========================================
 # PAGE FOOTER
-# ==========================================
 
 def add_page_footer(canvas, document):
 
@@ -102,9 +94,7 @@ def add_page_footer(canvas, document):
     canvas.restoreState()
 
 
-# ==========================================
 # GENERATE INVOICE PDF
-# ==========================================
 
 def generate_invoice_pdf(bill):
 
@@ -129,9 +119,7 @@ def generate_invoice_pdf(bill):
     styles = getSampleStyleSheet()
 
 
-    # ======================================
     # TEXT STYLES
-    # ======================================
 
     shop_name_style = ParagraphStyle(
 
@@ -345,9 +333,7 @@ def generate_invoice_pdf(bill):
     )
 
 
-    # ======================================
     # INVOICE HEADER
-    # ======================================
 
     shop_details = [
 
@@ -521,9 +507,7 @@ def generate_invoice_pdf(bill):
     elements.append(Spacer(1, 25))
 
 
-    # ======================================
     # PURCHASED PRODUCTS
-    # ======================================
 
     elements.append(
 
@@ -661,9 +645,7 @@ def generate_invoice_pdf(bill):
     elements.append(Spacer(1, 25))
 
 
-    # ======================================
     # PAYMENT SUMMARY
-    # ======================================
 
     subtotal = float(bill.get("subtotal", 0) or 0)
 
@@ -784,9 +766,7 @@ def generate_invoice_pdf(bill):
     elements.append(Spacer(1, 40))
 
 
-    # ======================================
     # THANK YOU SECTION
-    # ======================================
 
     thank_you_style = ParagraphStyle(
 
@@ -848,9 +828,7 @@ def generate_invoice_pdf(bill):
     )
 
 
-    # ======================================
     # BUILD PDF
-    # ======================================
 
     document.build(
 
